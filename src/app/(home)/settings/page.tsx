@@ -5,11 +5,12 @@ import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
-// Tournament setup for the super admin; everyone else is sent to the bracket.
+// Tournament setup for the super admin; everyone else is sent to the live
+// bracket.
 export default async function SettingsPage() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/");
-  if (!session.user.isSuperAdmin) redirect("/bracket");
+  if (!session.user.isSuperAdmin) redirect("/live-bracket");
 
   return (
     <div className="min-h-screen bg-court p-6 pt-16 lg:px-3 lg:pt-6">

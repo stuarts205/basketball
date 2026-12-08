@@ -17,7 +17,7 @@ import { db } from "@/db";
 import { games } from "@/db/schema";
 import { LoadBracketButton } from "@/components/load-bracket-button";
 import { EmptyBracket } from "@/components/empty-bracket";
-import { NewBracketModal } from "@/components/new-bracket-modal";
+import { CreateBracketPrompt } from "@/components/create-bracket-prompt";
 import { PageHeader } from "@/components/page-header";
 import { hasNamedBracket, listBrackets } from "@/lib/brackets";
 
@@ -96,8 +96,9 @@ export default async function BracketPage({
       activeGroup || isSuperAdmin ? [] : listGroups(),
       mustChooseGroup ? listBracketChoices(session.user.id) : [],
     ]);
-  // A member with no bracket in the group yet names their first one before
-  // picking. Without a named bracket only bracket 1 exists, so `state` is it.
+  // A member with no bracket in the group yet creates their first one with
+  // the + in the sidebar before picking. Without a named bracket only
+  // bracket 1 exists, so `state` is it.
   const mustNameBracket =
     !isSuperAdmin &&
     activeGroup !== null &&
@@ -107,17 +108,22 @@ export default async function BracketPage({
   const title = `${year} NCAA Tournament`;
   const subtitle = isSuperAdmin
     ? "Simulate results to set every game's winner for all groups"
-    : activeGroup
-      ? `${activeBracket?.name ?? "Your picks"} for ${activeGroup.name}. Click any team to advance them to the next round`
-      : "Click any team to advance them to the next round";
+    : mustNameBracket && activeGroup
+      ? `Create a bracket to start picking for ${activeGroup.name}`
+      : activeGroup
+        ? `${activeBracket?.name ?? "Your picks"} for ${activeGroup.name}. Click any team to advance them to the next round`
+        : "Click any team to advance them to the next round";
 
   return (
-    <div className="min-h-screen bg-court p-6 pt-16 lg:px-3 lg:pt-6">
-      <div className="w-full min-w-0 mx-auto">
-        {/* The bracket stays hidden until its name is saved. Otherwise it
-            draws the title row itself, with its buttons on the same row. */}
-        {mustNameBracket ? (
-          <PageHeader title={title} subtitle={subtitle} />
+    <div className="flex min-h-screen flex-col bg-court p-6 pt-16 lg:px-3 lg:pt-6">
+      <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">
+        {/* The bracket stays hidden until it's created. Otherwise it draws
+            the title row itself, with its buttons on the same row. */}
+        {mustNameBracket && activeGroup ? (
+          <>
+            <PageHeader title={title} subtitle={subtitle} />
+            <CreateBracketPrompt groupName={activeGroup.name} />
+          </>
         ) : (
           <FullBracket
             key={`${session.user.id}:${activeGroup?.id ?? ""}:${activeBracket?.number ?? 1}`}
@@ -134,14 +140,6 @@ export default async function BracketPage({
       </div>
       {!activeGroup && !isSuperAdmin && (
         <GroupPickerModal groups={availableGroups} />
-      )}
-      {mustNameBracket && activeGroup && (
-        <NewBracketModal
-          groupId={activeGroup.id}
-          groupName={activeGroup.name}
-          bracketNumber={1}
-          first
-        />
       )}
       {mustChooseGroup && (
         <GroupChooserModal

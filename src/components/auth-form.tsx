@@ -36,7 +36,8 @@ export const AuthForm = () => {
             (isSignUp ? "Could not create account" : "Could not sign in"),
         );
       }
-      router.push("/bracket");
+      // Everyone starts on the live bracket.
+      router.push("/live-bracket");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");

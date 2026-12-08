@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (session) redirect("/bracket");
+  // Signed-in users start on the live bracket.
+  if (session) redirect("/live-bracket");
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-court p-6">

@@ -11,7 +11,7 @@ type CbsTeam = {
   location: string;
   colorPrimaryHex?: string;
 };
-type CbsGame = {
+export type CbsGame = {
   gameId: number;
   status: string | null;
   homeTeamId: number | null;
@@ -27,15 +27,16 @@ type CbsGroup = {
   position: string;
   rounds: { name: string; games: CbsGame[] }[];
 };
-type CbsBracket = {
+export type CbsBracket = {
   seasonYear: number;
   groups: CbsGroup[];
   picksTeams: Record<string, CbsTeam>;
 };
 
-// Downloads the bracket page and reads the data its script draws from.
-async function fetchCbsBracket(): Promise<CbsBracket> {
-  const response = await fetch(sourceUrl, {
+// Downloads a bracket page and reads the data its script draws from. The
+// college football playoff page has the same layout as the basketball one.
+export async function fetchCbsBracket(url = sourceUrl): Promise<CbsBracket> {
+  const response = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0" },
     signal: AbortSignal.timeout(30000),
     next: { revalidate: 60 },

@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { sql } from "drizzle-orm";
 
 // Clears the tournament and every group, bracket and pick so the super admin
-// can start over. User accounts are kept.
+// can start over. User accounts and everything for the playoff are kept.
 export async function DELETE(request: Request) {
   try {
     const session = await auth.api.getSession({ headers: request.headers });

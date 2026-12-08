@@ -1,17 +1,21 @@
 import React from "react";
 import { AdminMenu } from "./admin-menu";
+import { CfpAdminMenu } from "./cfp-admin-menu";
 
 // A page's title and subtitle, styled to stand out on the court background,
 // with optional controls on the right of the same row (they wrap underneath
-// on narrow screens). The super admin's menu always ends the row.
+// on narrow screens). The super admin's simulation menu ends the row: the
+// basketball one by default, the playoff's on the CFP pages.
 export const PageHeader = ({
   title,
   subtitle,
   actions,
+  adminMenu = "basketball",
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
+  adminMenu?: "basketball" | "cfp";
 }) => (
   <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
     <div className="flex min-w-0 gap-3 [text-shadow:0_1px_0_rgb(255_255_255/0.7)]">
@@ -29,7 +33,7 @@ export const PageHeader = ({
     </div>
     <div className="flex flex-wrap items-center gap-3 empty:hidden">
       {actions}
-      <AdminMenu />
+      {adminMenu === "cfp" ? <CfpAdminMenu /> : <AdminMenu />}
     </div>
   </div>
 );

@@ -1,4 +1,13 @@
-import { CARD_H, CARD_W, Match, ROW_H, Team } from "@/lib/types";
+import {
+  CARD_H,
+  CARD_W,
+  LARGE_CARD_H,
+  LARGE_CARD_W,
+  LARGE_ROW_H,
+  Match,
+  ROW_H,
+  Team,
+} from "@/lib/types";
 import Image from "next/image";
 import React from "react";
 import { getTeamLogoUrl } from "@/lib/team-logos";
@@ -62,25 +71,34 @@ export function slotInfo(match: Match, i: number) {
   };
 }
 
+// The playoff bracket uses the large size; the basketball bracket the
+// default one.
 export const MatchCard = ({
   match,
   onSelectTeam,
-  width = CARD_W,
+  size = "default",
+  width = size === "large" ? LARGE_CARD_W : CARD_W,
 }: {
   match: Match;
   onSelectTeam: (match: Match, team: Team) => void;
+  size?: "default" | "large";
   width?: number | string;
 }) => {
   const finished = isFinished(match);
+  const large = size === "large";
+  const cardH = large ? LARGE_CARD_H : CARD_H;
+  const rowH = large ? LARGE_ROW_H : ROW_H;
+  const text = large ? "text-base" : "text-sm";
+  const logoSize = large ? 22 : 16;
   return (
     <div
       className={`pointer-events-auto shrink-0 flex flex-col justify-center bg-white rounded-lg shadow-md overflow-hidden ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
-      style={{ width, height: CARD_H }}
+      style={{ width, height: cardH }}
     >
       {match.actualWinner && (
         <div
-          className="flex shrink-0 items-center justify-between gap-1 px-3 text-[8px] leading-3"
-          style={{ height: CARD_H - ROW_H * 2 - 2 }}
+          className={`flex shrink-0 items-center justify-between gap-1 px-3 leading-3 ${large ? "text-[10px]" : "text-[8px]"}`}
+          style={{ height: cardH - rowH * 2 - 2 }}
         >
           <span className="min-w-0 truncate text-gray-500">
             Winner: {match.actualWinner.name}
@@ -122,7 +140,7 @@ export const MatchCard = ({
             }
             onClick={() => team && !finished && onSelectTeam(match, team)}
             disabled={!team || finished}
-            style={{ height: ROW_H, width: "100%" }}
+            style={{ height: rowH, width: "100%" }}
             className={[
               "flex items-center gap-2 px-3 text-left transition-colors",
               i > 0 ? "border-t border-gray-100" : "",
@@ -138,7 +156,7 @@ export const MatchCard = ({
             ].join(" ")}
           >
             <span
-              className={`text-[11px] w-4 shrink-0 ${isWinner ? "text-gray-500" : "text-gray-300"}`}
+              className={`w-4 shrink-0 ${large ? "text-xs" : "text-[11px]"} ${isWinner ? "text-gray-500" : "text-gray-300"}`}
             >
               {shownTeam?.seed ?? pendingTeams?.[0]?.seed ?? ""}
             </span>
@@ -146,13 +164,14 @@ export const MatchCard = ({
               <Image
                 src={logoUrl}
                 alt=""
-                width={16}
-                height={16}
-                className="h-4 w-4 shrink-0 object-contain"
+                width={logoSize}
+                height={logoSize}
+                className="shrink-0 object-contain"
+                style={{ width: logoSize, height: logoSize }}
               />
             )}
             <span
-              className={`min-w-0 flex-1 ${pendingTeams ? "text-[10px] leading-3 whitespace-normal break-words text-gray-500" : "truncate text-sm"}`}
+              className={`min-w-0 flex-1 ${pendingTeams ? "text-[10px] leading-3 whitespace-normal break-words text-gray-500" : `truncate ${text}`}`}
             >
               {shownName}
               {isEliminated && (
@@ -164,7 +183,7 @@ export const MatchCard = ({
             {isStruck ? (
               <span
                 aria-label="Pick missed"
-                className="shrink-0 text-sm font-bold text-red-600"
+                className={`shrink-0 font-bold text-red-600 ${text}`}
               >
                 ✕
               </span>
@@ -172,7 +191,7 @@ export const MatchCard = ({
               isCorrectPick && (
                 <span
                   aria-label="Correct pick"
-                  className="shrink-0 text-sm font-bold text-green-600"
+                  className={`shrink-0 font-bold text-green-600 ${text}`}
                 >
                   ✓
                 </span>
@@ -180,7 +199,7 @@ export const MatchCard = ({
             )}
             {score != null && (
               <span
-                className={`shrink-0 text-sm tabular-nums ${isLeading ? "font-bold text-gray-900" : "font-normal text-gray-400"}`}
+                className={`shrink-0 tabular-nums ${text} ${isLeading ? "font-bold text-gray-900" : "font-normal text-gray-400"}`}
               >
                 {score}
               </span>

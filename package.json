@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test:picks": "tsx --test src/app/api/games/winner/route.test.ts",
+    "test:cfp-picks": "tsx --test src/app/api/cfp/picks/route.test.ts",
+    "test:cfp-scoring": "tsx --test src/lib/cfp-scoring.test.ts",
+    "test:cfp-results": "tsx --test src/lib/cfp-results.test.ts",
     "db:seed": "tsx src/db/import-tournament.ts",
+    "db:seed-cfp": "tsx src/db/import-cfp.ts",
     "db:migrate-group-picks": "tsx src/db/migrate-group-picks.ts",
     "db:migrate-brackets": "tsx src/db/migrate-brackets.ts"
   },

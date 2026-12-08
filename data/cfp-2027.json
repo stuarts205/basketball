@@ -1,0 +1,151 @@
+{
+  "season": "2026-27",
+  "sourceUrl": "https://www.cbssports.com/college-football/playoff/bracket/",
+  "retrievedAt": "2026-12-07",
+  "seeds": [
+    {
+      "teamId": "61",
+      "slug": "georgia-bulldogs",
+      "abbreviation": "UGA",
+      "name": "Georgia",
+      "nickname": "Bulldogs",
+      "color": "ba0c2f",
+      "alternateColor": "2c2a29",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png",
+      "seed": 1,
+      "conference": "SEC"
+    },
+    {
+      "teamId": "254",
+      "slug": "utah-utes",
+      "abbreviation": "UTAH",
+      "name": "Utah",
+      "nickname": "Utes",
+      "color": "be0000",
+      "alternateColor": "ffffff",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png",
+      "seed": 2,
+      "conference": "Big 12"
+    },
+    {
+      "teamId": "87",
+      "slug": "notre-dame-fighting-irish",
+      "abbreviation": "ND",
+      "name": "Notre Dame",
+      "nickname": "Fighting Irish",
+      "color": "062340",
+      "alternateColor": "c99700",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/87.png",
+      "seed": 3,
+      "conference": "Independent"
+    },
+    {
+      "teamId": "154",
+      "slug": "wake-forest-demon-deacons",
+      "abbreviation": "WAKE",
+      "name": "Wake Forest",
+      "nickname": "Demon Deacons",
+      "color": "ceb888",
+      "alternateColor": "2c2a29",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/154.png",
+      "seed": 4,
+      "conference": "ACC"
+    },
+    {
+      "teamId": "251",
+      "slug": "texas-longhorns",
+      "abbreviation": "TEX",
+      "name": "Texas",
+      "nickname": "Longhorns",
+      "color": "af5c37",
+      "alternateColor": "ffffff",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/251.png",
+      "seed": 5,
+      "conference": "SEC"
+    },
+    {
+      "teamId": "2633",
+      "slug": "tennessee-volunteers",
+      "abbreviation": "TENN",
+      "name": "Tennessee",
+      "nickname": "Volunteers",
+      "color": "ff8200",
+      "alternateColor": "ffffff",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2633.png",
+      "seed": 6,
+      "conference": "SEC"
+    },
+    {
+      "teamId": "2390",
+      "slug": "miami-hurricanes",
+      "abbreviation": "MIA",
+      "name": "Miami",
+      "nickname": "Hurricanes",
+      "color": "f47423",
+      "alternateColor": "035131",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2390.png",
+      "seed": 7,
+      "conference": "ACC"
+    },
+    {
+      "teamId": "252",
+      "slug": "byu-cougars",
+      "abbreviation": "BYU",
+      "name": "BYU",
+      "nickname": "Cougars",
+      "color": "0047ba",
+      "alternateColor": "002e5d",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/252.png",
+      "seed": 8,
+      "conference": "Big 12"
+    },
+    {
+      "teamId": "84",
+      "slug": "indiana-hoosiers",
+      "abbreviation": "IU",
+      "name": "Indiana",
+      "nickname": "Hoosiers",
+      "color": "970310",
+      "alternateColor": "ffffff",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/84.png",
+      "seed": 9,
+      "conference": "Big Ten"
+    },
+    {
+      "teamId": "2641",
+      "slug": "texas-tech-red-raiders",
+      "abbreviation": "TTU",
+      "name": "Texas Tech",
+      "nickname": "Red Raiders",
+      "color": "da291c",
+      "alternateColor": "000000",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2641.png",
+      "seed": 10,
+      "conference": "Big 12"
+    },
+    {
+      "teamId": "2294",
+      "slug": "iowa-hawkeyes",
+      "abbreviation": "IOWA",
+      "name": "Iowa",
+      "nickname": "Hawkeyes",
+      "color": "231f20",
+      "alternateColor": "fcd116",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2294.png",
+      "seed": 11,
+      "conference": "Big Ten"
+    },
+    {
+      "teamId": "68",
+      "slug": "boise-state-broncos",
+      "abbreviation": "BOIS",
+      "name": "Boise State",
+      "nickname": "Broncos",
+      "color": "0033a0",
+      "alternateColor": "d64309",
+      "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/68.png",
+      "seed": 12,
+      "conference": "Pac-12"
+    }
+  ]
+}

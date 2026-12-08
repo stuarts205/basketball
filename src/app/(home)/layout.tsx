@@ -1,4 +1,5 @@
 import { AdminMenuProvider } from "@/components/admin-menu";
+import { CfpAdminMenuProvider } from "@/components/cfp-admin-menu";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
   ACTIVE_GROUP_COOKIE,
@@ -10,7 +11,15 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { hasNamedBracket, listBrackets } from "@/lib/brackets";
+import {
+  ACTIVE_CFP_GROUP_COOKIE,
+  hasNamedCfpBracket,
+  listCfpBrackets,
+  listCfpGroups,
+  listCfpUserGroups,
+} from "@/lib/cfp-groups";
 import { loadBracketFromDatabase } from "@/lib/load-bracket";
+import { loadCfpBracket } from "@/lib/load-cfp";
 import { SIDEBAR_COOKIE } from "@/lib/types";
 
 export default async function HomeLayout({
@@ -21,11 +30,27 @@ export default async function HomeLayout({
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/");
 
-  const [userGroups, allGroups, cookieStore] = await Promise.all([
-    listUserGroups(session.user.id),
-    listGroups(),
-    cookies(),
-  ]);
+  const [userGroups, allGroups, cfpUserGroups, allCfpGroups, cookieStore] =
+    await Promise.all([
+      listUserGroups(session.user.id),
+      listGroups(),
+      listCfpUserGroups(session.user.id),
+      listCfpGroups(),
+      cookies(),
+    ]);
+  const activeCfpGroup = resolveActiveGroup(
+    cfpUserGroups,
+    cookieStore.get(ACTIVE_CFP_GROUP_COOKIE)?.value,
+  );
+  const joinedCfpIds = new Set(cfpUserGroups.map((group) => group.id));
+  // Playoff brackets show in the menu once the user has named one in the
+  // group, as for basketball. The super admin has none.
+  const cfpBrackets =
+    activeCfpGroup &&
+    !session.user.isSuperAdmin &&
+    (await hasNamedCfpBracket(session.user.id, activeCfpGroup.id))
+      ? await listCfpBrackets(session.user.id, activeCfpGroup.id)
+      : [];
   const activeGroup = resolveActiveGroup(
     userGroups,
     cookieStore.get(ACTIVE_GROUP_COOKIE)?.value,
@@ -45,9 +70,14 @@ export default async function HomeLayout({
   const tournament = session.user.isSuperAdmin
     ? await loadBracketFromDatabase().catch(() => null)
     : null;
+  // Likewise the playoff for the CFP pages' menu, null until it's loaded.
+  const playoff = session.user.isSuperAdmin
+    ? await loadCfpBracket().catch(() => null)
+    : null;
 
   return (
     <AdminMenuProvider tournament={tournament}>
+    <CfpAdminMenuProvider playoff={playoff}>
     <div className="flex min-h-screen bg-court">
       <AppSidebar
         userName={session.user.name || session.user.email}
@@ -55,11 +85,18 @@ export default async function HomeLayout({
         groups={userGroups}
         activeGroupId={activeGroup?.id ?? null}
         joinableGroups={joinableGroups}
+        cfpGroups={cfpUserGroups}
+        activeCfpGroupId={activeCfpGroup?.id ?? null}
+        joinableCfpGroups={allCfpGroups.filter(
+          (group) => !joinedCfpIds.has(group.id),
+        )}
         brackets={userBrackets}
+        cfpBrackets={cfpBrackets}
         initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
       />
       <main className="min-w-0 flex-1">{children}</main>
     </div>
+    </CfpAdminMenuProvider>
     </AdminMenuProvider>
   );
 }

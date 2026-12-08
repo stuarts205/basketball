@@ -2,8 +2,33 @@
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 
-// Confirms wiping every team, game, group, bracket and pick, then does it.
-export const ResetDataModal = ({ onClose }: { onClose: () => void }) => {
+const scopes = {
+  all: {
+    endpoint: "/api/admin/reset",
+    title: "Reset basketball data?",
+    description:
+      "This deletes every basketball team, game, group, bracket and pick for everyone. User accounts and everything for the playoff are kept. This can’t be undone.",
+    confirm: "Reset basketball data",
+  },
+  cfp: {
+    endpoint: "/api/admin/cfp-bracket",
+    title: "Reset playoff data?",
+    description:
+      "This deletes the College Football Playoff teams and games and every playoff group, bracket and pick for everyone. User accounts and everything for basketball are kept. This can’t be undone.",
+    confirm: "Reset playoff data",
+  },
+};
+
+// Confirms a reset, then does it: wiping every basketball team, game, group,
+// bracket and pick, or the same for the playoff.
+export const ResetDataModal = ({
+  scope = "all",
+  onClose,
+}: {
+  scope?: keyof typeof scopes;
+  onClose: () => void;
+}) => {
+  const { endpoint, title, description, confirm } = scopes[scope];
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -13,7 +38,7 @@ export const ResetDataModal = ({ onClose }: { onClose: () => void }) => {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/admin/reset", { method: "DELETE" });
+      const response = await fetch(endpoint, { method: "DELETE" });
       if (!response.ok) {
         const body = await response.json();
         throw new Error(body.error ?? "Could not reset the data");
@@ -43,11 +68,10 @@ export const ResetDataModal = ({ onClose }: { onClose: () => void }) => {
           id="reset-data-title"
           className="mb-1 text-2xl font-bold text-gray-800"
         >
-          Reset all data?
+          {title}
         </h2>
         <p className="mb-5 text-sm text-gray-500">
-          This deletes every team, game, group, bracket and pick for everyone.
-          User accounts are kept. This can&apos;t be undone.
+          {description}
         </p>
         <div className="flex gap-2">
           <button
@@ -65,7 +89,7 @@ export const ResetDataModal = ({ onClose }: { onClose: () => void }) => {
             disabled={busy}
             className="flex-1 rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-50"
           >
-            {busy ? "Resetting..." : "Reset all data"}
+            {busy ? "Resetting..." : confirm}
           </button>
         </div>
         {error && (

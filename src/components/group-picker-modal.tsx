@@ -13,19 +13,25 @@ type Mode = "join" | "create";
 // Without onClose the modal is blocking (first-time onboarding); with it the
 // user can dismiss it, e.g. when joining an additional group. Users who
 // already belong to groups choose whether the new group's bracket starts
-// empty or as a copy of one of their existing brackets.
+// empty or as a copy of one of their existing brackets. With sport "cfp" it
+// joins and creates playoff groups instead, which have no picks to copy.
 export const GroupPickerModal = ({
   groups,
   userGroups = [],
   activeGroupId = null,
   onClose,
+  sport = "basketball",
 }: {
   groups: GroupSummary[];
   userGroups?: UserGroup[];
   activeGroupId?: string | null;
   onClose?: () => void;
+  sport?: "basketball" | "cfp";
 }) => {
   const router = useRouter();
+  const isCfp = sport === "cfp";
+  const apiBase = isCfp ? "/api/cfp/groups" : "/api/groups";
+  const canCopyPicks = !isCfp && userGroups.length > 0;
   const [mode, setMode] = useState<Mode>(groups.length ? "join" : "create");
   const [name, setName] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
@@ -37,7 +43,8 @@ export const GroupPickerModal = ({
   const [copyFromId, setCopyFromId] = useState(
     activeGroupId ?? userGroups[0]?.id ?? "",
   );
-  const copyPicksFrom = copyPicks && copyFromId ? copyFromId : undefined;
+  const copyPicksFrom =
+    canCopyPicks && copyPicks && copyFromId ? copyFromId : undefined;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +73,7 @@ export const GroupPickerModal = ({
     if (busy) return;
     submit(
       groupId,
-      fetch(`/api/groups/${groupId}/members`, {
+      fetch(`${apiBase}/${groupId}/members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ copyPicksFrom, pin }),
@@ -85,7 +92,7 @@ export const GroupPickerModal = ({
     if (busy) return;
     submit(
       "create",
-      fetch("/api/groups", {
+      fetch(apiBase, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -121,7 +128,11 @@ export const GroupPickerModal = ({
             id="group-picker-title"
             className="text-2xl font-bold text-gray-800"
           >
-            {onClose ? "Join another group" : "Pick a group"}
+            {onClose
+              ? `${isCfp ? "CFP" : "Basketball"} groups`
+              : isCfp
+                ? "Pick a CFP group"
+                : "Pick a group"}
           </h2>
           {onClose && (
             <button
@@ -139,11 +150,13 @@ export const GroupPickerModal = ({
         </div>
         <p className="mb-5 text-sm text-gray-400">
           {onClose
-            ? "Join an existing group or start a new one."
-            : "Join a group or start your own to continue your bracket."}
+            ? `Join an existing ${isCfp ? "College Football Playoff" : "basketball"} group or start a new one.`
+            : isCfp
+              ? "College Football Playoff groups are separate from basketball groups. Join one or start your own to make your playoff picks."
+              : "Join a group or start your own to continue your bracket."}
         </p>
 
-        {userGroups.length > 0 && (
+        {canCopyPicks && (
           <fieldset className="mb-5 flex flex-col gap-2 rounded border border-gray-200 p-3 text-sm text-gray-700">
             <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
               Picks in the new group

@@ -35,6 +35,11 @@ export type BracketState = {
 export const CARD_W = 190;
 export const CARD_H = 72;
 export const ROW_H = 28;
+// The playoff bracket's larger game cards.
+export const LARGE_CARD_W = 156;
+export const LARGE_CARD_H = 140;
+// Two rows fill the card, with room above them for the "Winner:" note.
+export const LARGE_ROW_H = 60;
 export const BASE_GAP = 8;
 // Space between a region's name and its first games (Tailwind gap-3).
 export const REGION_NAME_GAP = 12;

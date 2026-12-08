@@ -1,0 +1,308 @@
+"use client";
+import { CfpBracketState, allCfpMatches } from "@/lib/cfp-bracket";
+import {
+  BRACKET_LINE_CLASS,
+  BRACKET_LINE_COLOR,
+  LARGE_CARD_H as CARD_H,
+  LARGE_CARD_W as MIN_CARD_W,
+  LARGE_ROW_H as ROW_H,
+  Match,
+  Team,
+} from "@/lib/types";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChampionCard } from "./champion-card";
+import { ChampionshipCard } from "./championship-card";
+import { MatchCard } from "./match-card";
+
+// Desktop layout, in unscaled pixels, sized for the large game cards. Their
+// width fits the longest team name (see cardWidthFor). Columns from the left
+// edge: First Round, Quarterfinals, Semifinals, then the title game in the
+// middle and the same columns mirrored on the right.
+const GAP = 40;
+const CHAMP_W = 320;
+const LABEL_H = 40;
+// Distance between the two Quarterfinals on one side.
+const QUARTER_H = 200;
+// Room above the first Quarterfinal for the First Round game beside it,
+// which sits higher.
+const QF_TOP = LABEL_H + 40;
+// The middle of a card's top and bottom team rows.
+const TOP_SLOT = CARD_H / 2 - ROW_H / 2;
+const BOTTOM_SLOT = CARD_H / 2 + ROW_H / 2;
+const qfTop = (index: number) => QF_TOP + index * QUARTER_H;
+// A First Round game sits level with the Quarterfinal slot it feeds.
+const r1Top = (index: number) => qfTop(index) + TOP_SLOT - CARD_H / 2;
+const SF_CENTER = (qfTop(0) + qfTop(1) + CARD_H) / 2;
+const SF_TOP = SF_CENTER - CARD_H / 2;
+const HEIGHT = qfTop(1) + CARD_H + 24;
+// Room for the champion under the title game once one is picked.
+const HEIGHT_WITH_CHAMPION = SF_CENTER + 330;
+
+const ROUND_LABELS = ["First Round", "Quarterfinals", "Semifinals"];
+
+// Everything in a large card's team row besides the name: side padding, the
+// seed, the logo, the gaps between them, a score and a pick's ✓ or ✕.
+const ROW_EXTRAS_W = 130;
+
+// The narrowest card that shows every team's full name in bold, measured in
+// the page's font, and never narrower than MIN_CARD_W.
+function cardWidthFor(names: string[]) {
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) return MIN_CARD_W;
+  context.font = `700 16px ${getComputedStyle(document.body).fontFamily}`;
+  const longest = Math.max(
+    0,
+    ...names.map((name) => context.measureText(name).width),
+  );
+  return Math.max(MIN_CARD_W, Math.ceil(ROW_EXTRAS_W + longest));
+}
+
+type SelectTeam = (match: Match, team: Team) => void;
+
+export const CfpBracketView = ({
+  state,
+  onSelectTeam,
+  busy = false,
+}: {
+  state: CfpBracketState;
+  onSelectTeam: SelectTeam;
+  busy?: boolean;
+}) => (
+  <fieldset disabled={busy} aria-busy={busy} className="min-w-0 py-4 lg:p-8">
+    <MobileBracket state={state} onSelectTeam={onSelectTeam} />
+    <DesktopBracket state={state} onSelectTeam={onSelectTeam} />
+  </fieldset>
+);
+
+function RoundLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-block rounded-full bg-sideline-900/85 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-sm">
+      {children}
+    </span>
+  );
+}
+
+// Phones: one round after another, each a grid of games.
+function MobileBracket({
+  state,
+  onSelectTeam,
+}: {
+  state: CfpBracketState;
+  onSelectTeam: SelectTeam;
+}) {
+  const rounds = [
+    {
+      name: "First Round",
+      matches: state.quarters.map((quarter) => quarter.firstRound),
+    },
+    {
+      name: "Quarterfinals",
+      matches: state.quarters.map((quarter) => quarter.quarterfinal),
+    },
+    { name: "Semifinals", matches: state.semifinals },
+  ];
+  return (
+    <div className="flex flex-col gap-8 lg:hidden">
+      {rounds.map((round) => (
+        <section key={round.name} aria-label={round.name}>
+          <h2 className="mb-3">
+            <RoundLabel>{round.name}</RoundLabel>
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {round.matches.map((match) => (
+              <MatchCard
+                key={match.id}
+                match={match}
+                onSelectTeam={onSelectTeam}
+                size="large"
+                width="100%"
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+      <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6">
+        <ChampionshipCard
+          match={state.championship}
+          onSelectTeam={onSelectTeam}
+          width="100%"
+        />
+        {state.championship.winner && (
+          <ChampionCard team={state.championship.winner} width="100%" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Desktop: the CBS layout, scaled down to fit the page when it's narrower.
+function DesktopBracket({
+  state,
+  onSelectTeam,
+}: {
+  state: CfpBracketState;
+  onSelectTeam: SelectTeam;
+}) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  // Measured once the page's font has loaded; the bracket stays hidden until
+  // then so it never shows at the wrong width.
+  const [measuredW, setMeasuredW] = useState<number | null>(null);
+  const CARD_W = measuredW ?? MIN_CARD_W;
+  const COLUMN = CARD_W + GAP;
+  const WIDTH = 6 * COLUMN + CHAMP_W;
+  const champion = state.championship.winner;
+  const height = champion ? HEIGHT_WITH_CHAMPION : HEIGHT;
+
+  // The names of every team in the bracket. Picks move teams between games
+  // but never change this list, so picking doesn't measure again.
+  const teamNames = [
+    ...new Set(
+      allCfpMatches(state).flatMap((match) =>
+        match.teams.flatMap((team) => (team ? [team.name] : [])),
+      ),
+    ),
+  ]
+    .sort()
+    .join("\n");
+  useEffect(() => {
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) setMeasuredW(cardWidthFor(teamNames.split("\n")));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [teamNames]);
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const update = () =>
+      setScale(Math.min(1, viewport.clientWidth / WIDTH) || 1);
+    update();
+    // The viewport also changes width when the sidebar opens or closes.
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [WIDTH]);
+
+  // x of a column's left edge, counted from the outside of either side.
+  const columnX = (column: number, right: boolean) =>
+    right ? WIDTH - column * COLUMN - CARD_W : column * COLUMN;
+  const champLeft = 3 * COLUMN;
+
+  const lines: string[] = [];
+  const placed: { match: Match; left: number; top: number }[] = [];
+  [false, true].forEach((right) => {
+    const side = right ? state.quarters.slice(2) : state.quarters.slice(0, 2);
+    // Lines leave a card on its inner edge and enter the next on its outer.
+    const outX = (column: number) =>
+      right ? columnX(column, true) : columnX(column, false) + CARD_W;
+    const inX = (column: number) =>
+      right ? columnX(column, true) + CARD_W : columnX(column, false);
+    const step = right ? -GAP / 2 : GAP / 2;
+    side.forEach((quarter, index) => {
+      placed.push(
+        { match: quarter.firstRound, left: columnX(0, right), top: r1Top(index) },
+        { match: quarter.quarterfinal, left: columnX(1, right), top: qfTop(index) },
+      );
+      // First Round winner straight across into the Quarterfinal's top slot.
+      const slotY = qfTop(index) + TOP_SLOT;
+      lines.push(`M ${outX(0)} ${slotY} H ${inX(1)}`);
+      // Quarterfinal winner into its slot in the Semifinal.
+      const fromY = qfTop(index) + CARD_H / 2;
+      const toY = SF_TOP + (index === 0 ? TOP_SLOT : BOTTOM_SLOT);
+      const midX = outX(1) + step;
+      lines.push(`M ${outX(1)} ${fromY} H ${midX} V ${toY} H ${inX(2)}`);
+    });
+    placed.push({
+      match: state.semifinals[right ? 1 : 0],
+      left: columnX(2, right),
+      top: SF_TOP,
+    });
+    // Semifinal winner into the title game.
+    lines.push(
+      `M ${outX(2)} ${SF_CENTER} H ${right ? champLeft + CHAMP_W : champLeft}`,
+    );
+  });
+
+  return (
+    <div
+      ref={viewportRef}
+      className={`relative hidden w-full overflow-hidden lg:block ${measuredW === null ? "invisible" : ""}`}
+      style={{ height: height * scale }}
+    >
+      <div
+        className="absolute left-1/2 top-0"
+        style={{
+          width: WIDTH,
+          height,
+          transform: `translateX(-50%) scale(${scale})`,
+          transformOrigin: "top center",
+        }}
+      >
+        {[false, true].flatMap((right) =>
+          ROUND_LABELS.map((label, column) => (
+            <div
+              key={`${right}-${label}`}
+              className="absolute top-0 text-center"
+              style={{ left: columnX(column, right), width: CARD_W }}
+            >
+              <RoundLabel>{label}</RoundLabel>
+            </div>
+          )),
+        )}
+        <svg
+          className={`pointer-events-none absolute inset-0 overflow-visible ${BRACKET_LINE_CLASS}`}
+          width={WIDTH}
+          height={height}
+          aria-hidden="true"
+        >
+          {lines.map((d) => (
+            <path
+              key={d}
+              d={d}
+              fill="none"
+              stroke={BRACKET_LINE_COLOR}
+              strokeWidth={1.75}
+              strokeLinejoin="round"
+            />
+          ))}
+        </svg>
+        {placed.map(({ match, left, top }) => (
+          <div key={match.id} className="absolute" style={{ left, top }}>
+            <MatchCard
+              match={match}
+              onSelectTeam={onSelectTeam}
+              size="large"
+              width={CARD_W}
+            />
+          </div>
+        ))}
+        {/* The title game is centered on the Semifinal lines, with the
+            champion just below it. */}
+        <div
+          className="absolute"
+          style={{
+            left: champLeft,
+            top: SF_CENTER,
+            width: CHAMP_W,
+            transform: "translateY(-50%)",
+          }}
+        >
+          <ChampionshipCard
+            match={state.championship}
+            onSelectTeam={onSelectTeam}
+            width={CHAMP_W}
+          />
+          {champion && (
+            <div className="absolute left-1/2 top-full mt-6 -translate-x-1/2">
+              <ChampionCard team={champion} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

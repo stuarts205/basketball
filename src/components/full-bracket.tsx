@@ -144,7 +144,8 @@ export const FullBracket = ({
   );
 };
 
-function ScoreSummary({
+// Also shown on the playoff bracket (CfpBracket).
+export function ScoreSummary({
   score,
   label,
 }: {
@@ -173,7 +174,9 @@ function ScoreSummary({
           </span>
         )}
       </div>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <dl
+        className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${score.rounds.length === 4 ? "xl:grid-cols-4" : "xl:grid-cols-6"}`}
+      >
         {score.rounds.map((round) => (
           <div key={round.name} className="min-w-0">
             <dt className="truncate text-[11px] font-bold uppercase tracking-wide text-gray-500">

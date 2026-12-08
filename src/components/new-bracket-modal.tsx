@@ -8,14 +8,16 @@ import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 
 // Names a new, empty bracket in the active group, then opens it. With
-// `first`, names the user's first bracket in the group instead; that has to
-// be done, so there's no way to dismiss it.
+// `first`, names the user's first bracket in the group instead. Without
+// onClose there's no way to dismiss it. With sport "cfp" it adds a
+// playoff bracket in a playoff group instead.
 export const NewBracketModal = ({
   groupId,
   groupName,
   bracketNumber,
   first = false,
   onClose,
+  sport = "basketball",
 }: {
   groupId: string;
   groupName: string;
@@ -23,7 +25,9 @@ export const NewBracketModal = ({
   bracketNumber: number;
   first?: boolean;
   onClose?: () => void;
+  sport?: "basketball" | "cfp";
 }) => {
+  const isCfp = sport === "cfp";
   const router = useRouter();
   const [name, setName] = useState(
     first ? DEFAULT_BRACKET_NAME : `Bracket ${bracketNumber}`,
@@ -42,15 +46,18 @@ export const NewBracketModal = ({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/groups/${groupId}/brackets`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed, first }),
-      });
+      const response = await fetch(
+        `${isCfp ? "/api/cfp/groups" : "/api/groups"}/${groupId}/brackets`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: trimmed, first }),
+        },
+      );
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Could not add a bracket");
       const { bracket }: { bracket: BracketSummary } = body;
-      router.push(`/bracket?b=${bracket.number}`);
+      router.push(`${isCfp ? "/cfp/bracket" : "/bracket"}?b=${bracket.number}`);
       router.refresh();
       onClose?.();
     } catch (err) {

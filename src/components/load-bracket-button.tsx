@@ -2,7 +2,15 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export const LoadBracketButton = () => {
+// Loads the basketball tournament by default; the playoff bracket passes its
+// own endpoint and label.
+export const LoadBracketButton = ({
+  endpoint = "/api/admin/bracket",
+  label = "Load the tournament bracket",
+}: {
+  endpoint?: string;
+  label?: string;
+}) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -12,7 +20,7 @@ export const LoadBracketButton = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/admin/bracket", { method: "POST" });
+      const response = await fetch(endpoint, { method: "POST" });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
         throw new Error(body?.error ?? "Could not load the bracket");
@@ -32,9 +40,7 @@ export const LoadBracketButton = () => {
         disabled={loading}
         className="rounded bg-ball-500 px-4 py-2 text-sm font-semibold text-white hover:bg-ball-600 disabled:cursor-wait disabled:opacity-50"
       >
-        {loading
-          ? "Loading teams and games..."
-          : "Load the tournament bracket"}
+        {loading ? "Loading teams and games..." : label}
       </button>
       {error && (
         <p role="alert" className="text-sm text-red-700">

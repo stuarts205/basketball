@@ -40,6 +40,13 @@ const NAV_ITEMS = [
   { href: "/leaderboard", label: "Leaderboard", icon: TrophyIcon }
 ];
 
+// The College Football Playoff bracket, its own section of the menu.
+const CFP_NAV_ITEMS = [
+  { href: "/cfp/bracket", label: "My Bracket", icon: BracketIcon },
+  { href: "/cfp/live-bracket", label: "Live Bracket", icon: LiveBracketIcon },
+  { href: "/cfp/leaderboard", label: "Leaderboard", icon: TrophyIcon },
+];
+
 // Matches the page itself and pages nested under it, so "/bracket" isn't
 // active on "/bracket-results".
 function isActivePath(pathname: string, href: string) {
@@ -65,7 +72,11 @@ export const AppSidebar = ({
   groups,
   activeGroupId,
   joinableGroups,
+  cfpGroups,
+  activeCfpGroupId,
+  joinableCfpGroups,
   brackets,
+  cfpBrackets,
   initialCollapsed,
 }: {
   userName: string;
@@ -73,8 +84,14 @@ export const AppSidebar = ({
   groups: UserGroup[];
   activeGroupId: string | null;
   joinableGroups: GroupSummary[];
+  // The user's College Football Playoff groups, chosen separately.
+  cfpGroups: UserGroup[];
+  activeCfpGroupId: string | null;
+  joinableCfpGroups: GroupSummary[];
   // The user's brackets in the active group.
   brackets: BracketSummary[];
+  // The user's playoff brackets in the active playoff group.
+  cfpBrackets: BracketSummary[];
   // Whether the desktop sidebar starts collapsed, from SIDEBAR_COOKIE.
   initialCollapsed: boolean;
 }) => {
@@ -84,18 +101,33 @@ export const AppSidebar = ({
   const activeBracketNumber =
     brackets.find((bracket) => String(bracket.number) === searchParams.get("b"))
       ?.number ?? 1;
+  const activeCfpBracketNumber =
+    cfpBrackets.find(
+      (bracket) => String(bracket.number) === searchParams.get("b"),
+    )?.number ?? 1;
   const activeGroup = groups.find((group) => group.id === activeGroupId);
+  const activeCfpGroup = cfpGroups.find(
+    (group) => group.id === activeCfpGroupId,
+  );
   const [open, setOpen] = useState(false);
   // On desktop the sidebar can shrink to a strip holding only its toggle.
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const [joining, setJoining] = useState(false);
-  const [addingBracket, setAddingBracket] = useState(false);
-  const [resettingData, setResettingData] = useState(false);
+  // Which sport's join-or-create popup is open.
+  const [joining, setJoining] = useState<Sport | null>(null);
+  // Which sport the user is adding a bracket for.
+  const [addingBracket, setAddingBracket] = useState<Sport | null>(null);
+  // Which reset the super admin asked for, awaiting confirmation.
+  const [resetting, setResetting] = useState<"all" | "cfp" | null>(null);
   // A bracket the user asked to reset or delete, awaiting confirmation.
   const [confirming, setConfirming] = useState<{
     action: "reset" | "delete";
     bracket: BracketSummary;
+    sport: Sport;
   } | null>(null);
+  // The group and brackets the open bracket popup acts on.
+  const bracketSport = confirming?.sport ?? addingBracket;
+  const bracketGroup = bracketSport === "cfp" ? activeCfpGroup : activeGroup;
+  const sportBrackets = bracketSport === "cfp" ? cfpBrackets : brackets;
   const [copyPrompt, setCopyPrompt] = useState<SwitchedToEmptyGroup | null>(
     null,
   );
@@ -166,8 +198,15 @@ export const AppSidebar = ({
         </div>
 
         <nav
+          aria-labelledby="cbb-nav-heading"
           className={`flex flex-col gap-1 border-b border-white/15 px-3 py-4 ${hiddenWhenCollapsed}`}
         >
+          <h2
+            id="cbb-nav-heading"
+            className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-white/50"
+          >
+            CBB Bracket
+          </h2>
           {navItems.map(({ href, label, icon: Icon }) => {
             const active = isActivePath(pathname, href);
             const link = (
@@ -184,66 +223,70 @@ export const AppSidebar = ({
             );
             if (href !== "/bracket" || !activeGroup || isSuperAdmin)
               return link;
-            const full = brackets.length >= MAX_BRACKETS;
             return (
-              <div key={href} className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-1">
-                  {link}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpen(false);
-                      setAddingBracket(true);
-                    }}
-                    disabled={full}
-                    aria-label="Add a bracket"
-                    title={
-                      full
-                        ? `You can fill out up to ${MAX_BRACKETS} brackets per group`
-                        : "Add a bracket"
-                    }
-                    className="shrink-0 rounded p-2 text-white/75 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-                  >
-                    <PlusIcon />
-                  </button>
-                </div>
-                {brackets.length > 0 && (
-                  <ul className="flex flex-col gap-0.5 pl-8">
-                    {brackets.map((bracket) => {
-                      const current =
-                        active && bracket.number === activeBracketNumber;
-                      return (
-                        <li
-                          key={bracket.number}
-                          className="relative flex items-center gap-1"
-                        >
-                          <Link
-                            href={`/bracket?b=${bracket.number}`}
-                            onClick={() => setOpen(false)}
-                            aria-current={current ? "page" : undefined}
-                            className={`flex min-w-0 flex-1 items-center gap-2 rounded px-3 py-1.5 text-sm ${current ? "bg-white/10 font-semibold text-white" : "text-white/60 hover:bg-white/10 hover:text-white"}`}
-                          >
-                            <span
-                              aria-hidden
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${current ? "bg-ball-500" : "bg-white/30"}`}
-                            />
-                            <span className="min-w-0 truncate">
-                              {bracket.name}
-                            </span>
-                          </Link>
-                          <BracketMenu
-                            name={bracket.name}
-                            onChoose={(action) => {
-                              setOpen(false);
-                              setConfirming({ action, bracket });
-                            }}
-                          />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+              <BracketLinks
+                key={href}
+                link={link}
+                href={href}
+                brackets={brackets}
+                activeNumber={active ? activeBracketNumber : null}
+                onNavigate={() => setOpen(false)}
+                onAdd={() => {
+                  setOpen(false);
+                  setAddingBracket("basketball");
+                }}
+                onChoose={(action, bracket) => {
+                  setOpen(false);
+                  setConfirming({ action, bracket, sport: "basketball" });
+                }}
+              />
+            );
+          })}
+        </nav>
+
+        <nav
+          aria-labelledby="cfp-nav-heading"
+          className={`flex flex-col gap-1 border-b border-white/15 px-3 py-4 ${hiddenWhenCollapsed}`}
+        >
+          <h2
+            id="cfp-nav-heading"
+            className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-white/50"
+          >
+            CFP Bracket
+          </h2>
+          {CFP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            const active = isActivePath(pathname, href);
+            const link = (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-w-0 flex-1 items-center gap-3 rounded px-3 py-2 text-sm font-semibold ${active ? "bg-ball-500/20 text-ball-300 shadow-[inset_3px_0_0_var(--color-ball-500)]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+              >
+                <Icon />
+                {label}
+              </Link>
+            );
+            if (href !== "/cfp/bracket" || !activeCfpGroup || isSuperAdmin)
+              return link;
+            return (
+              <BracketLinks
+                key={href}
+                link={link}
+                href={href}
+                brackets={cfpBrackets}
+                activeNumber={active ? activeCfpBracketNumber : null}
+                onNavigate={() => setOpen(false)}
+                onAdd={() => {
+                  setOpen(false);
+                  setAddingBracket("cfp");
+                }}
+                onChoose={(action, bracket) => {
+                  setOpen(false);
+                  setConfirming({ action, bracket, sport: "cfp" });
+                }}
+              />
             );
           })}
         </nav>
@@ -286,6 +329,46 @@ export const AppSidebar = ({
             })}
           </nav>
         )}
+        {collapsed && (
+          <nav
+            aria-label="CFP Bracket"
+            className="mt-3 hidden flex-col items-center gap-1 border-t border-white/15 pt-3 lg:flex"
+          >
+            {CFP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+              const active = isActivePath(pathname, href);
+              return (
+                <div key={href} className="flex flex-col items-center gap-1">
+                  <Link
+                    href={href}
+                    aria-label={`CFP ${label}`}
+                    title={`CFP ${label}`}
+                    aria-current={active ? "page" : undefined}
+                    className={`rounded p-2 ${active ? "bg-ball-500/20 text-ball-300 shadow-[inset_3px_0_0_var(--color-ball-500)]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+                  >
+                    <Icon />
+                  </Link>
+                  {href === "/cfp/bracket" &&
+                    cfpBrackets.map((bracket) => {
+                      const current =
+                        active && bracket.number === activeCfpBracketNumber;
+                      return (
+                        <Link
+                          key={bracket.number}
+                          href={`/cfp/bracket?b=${bracket.number}`}
+                          aria-label={`CFP ${bracket.name}`}
+                          title={`CFP ${bracket.name}`}
+                          aria-current={current ? "page" : undefined}
+                          className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${current ? "bg-ball-500 text-white" : "bg-white/10 text-white/60 hover:bg-white/20 hover:text-white"}`}
+                        >
+                          {bracket.number}
+                        </Link>
+                      );
+                    })}
+                </div>
+              );
+            })}
+          </nav>
+        )}
 
         <div className={`mt-auto p-2 ${collapsed ? "lg:px-1" : ""}`}>
           <UserMenu
@@ -295,17 +378,19 @@ export const AppSidebar = ({
             onNavigate={() => setOpen(false)}
             groups={groups}
             activeGroupId={activeGroupId}
-            onJoinGroup={() => {
+            cfpGroups={cfpGroups}
+            activeCfpGroupId={activeCfpGroupId}
+            onJoinGroup={(sport) => {
               setOpen(false);
-              setJoining(true);
+              setJoining(sport);
             }}
             onSwitchedToEmptyGroup={(prompt) => {
               setOpen(false);
               setCopyPrompt(prompt);
             }}
-            onResetData={() => {
+            onReset={(scope) => {
               setOpen(false);
-              setResettingData(true);
+              setResetting(scope);
             }}
           />
         </div>
@@ -315,34 +400,46 @@ export const AppSidebar = ({
           the modal's fixed positioning on small screens. */}
       {joining && (
         <GroupPickerModal
-          groups={joinableGroups}
-          userGroups={groups}
-          activeGroupId={activeGroupId}
-          onClose={() => setJoining(false)}
+          sport={joining}
+          groups={joining === "cfp" ? joinableCfpGroups : joinableGroups}
+          userGroups={joining === "cfp" ? cfpGroups : groups}
+          activeGroupId={joining === "cfp" ? activeCfpGroupId : activeGroupId}
+          onClose={() => setJoining(null)}
         />
       )}
-      {confirming && activeGroup && (
+      {confirming && bracketGroup && (
         <BracketConfirmModal
+          sport={confirming.sport}
           action={confirming.action}
-          groupId={activeGroup.id}
-          groupName={activeGroup.name}
+          groupId={bracketGroup.id}
+          groupName={bracketGroup.name}
           bracket={confirming.bracket}
           viewingNumber={
-            isActivePath(pathname, "/bracket") ? activeBracketNumber : null
+            confirming.sport === "cfp"
+              ? isActivePath(pathname, "/cfp/bracket")
+                ? activeCfpBracketNumber
+                : null
+              : isActivePath(pathname, "/bracket")
+                ? activeBracketNumber
+                : null
           }
           onClose={() => setConfirming(null)}
         />
       )}
-      {addingBracket && activeGroup && (
+      {/* With no bracket listed yet, + creates and names the first one. */}
+      {addingBracket && bracketGroup && (
         <NewBracketModal
-          groupId={activeGroup.id}
-          groupName={activeGroup.name}
+          sport={addingBracket}
+          first={sportBrackets.length === 0}
+          groupId={bracketGroup.id}
+          groupName={bracketGroup.name}
           bracketNumber={
             Array.from({ length: MAX_BRACKETS }, (_, i) => i + 1).find(
-              (number) => !brackets.some((bracket) => bracket.number === number),
+              (number) =>
+                !sportBrackets.some((bracket) => bracket.number === number),
             ) ?? MAX_BRACKETS
           }
-          onClose={() => setAddingBracket(false)}
+          onClose={() => setAddingBracket(null)}
         />
       )}
       {copyPrompt && (
@@ -354,12 +451,161 @@ export const AppSidebar = ({
           onClose={() => setCopyPrompt(null)}
         />
       )}
-      {resettingData && (
-        <ResetDataModal onClose={() => setResettingData(false)} />
+      {resetting && (
+        <ResetDataModal scope={resetting} onClose={() => setResetting(null)} />
       )}
     </>
   );
 };
+
+type Sport = "basketball" | "cfp";
+
+// A My Bracket link with the user's brackets in the active group under it:
+// a + to add one, and on each a menu to reset its picks or delete it.
+function BracketLinks({
+  link,
+  href,
+  brackets,
+  activeNumber,
+  onNavigate,
+  onAdd,
+  onChoose,
+}: {
+  link: React.ReactNode;
+  // The bracket page; ?b= picks a bracket on it.
+  href: string;
+  brackets: BracketSummary[];
+  // The bracket on screen, or null when not on this bracket page.
+  activeNumber: number | null;
+  onNavigate: () => void;
+  onAdd: () => void;
+  onChoose: (action: "reset" | "delete", bracket: BracketSummary) => void;
+}) {
+  const full = brackets.length >= MAX_BRACKETS;
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-1">
+        {link}
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={full}
+          aria-label="Add a bracket"
+          title={
+            full
+              ? `You can fill out up to ${MAX_BRACKETS} brackets per group`
+              : "Add a bracket"
+          }
+          className="shrink-0 rounded p-2 text-white/75 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+        >
+          <PlusIcon />
+        </button>
+      </div>
+      {brackets.length > 0 && (
+        <ul className="flex flex-col gap-0.5 pl-8">
+          {brackets.map((bracket) => {
+            const current = bracket.number === activeNumber;
+            return (
+              <li
+                key={bracket.number}
+                className="relative flex items-center gap-1"
+              >
+                <Link
+                  href={`${href}?b=${bracket.number}`}
+                  onClick={onNavigate}
+                  aria-current={current ? "page" : undefined}
+                  className={`flex min-w-0 flex-1 items-center gap-2 rounded px-3 py-1.5 text-sm ${current ? "bg-white/10 font-semibold text-white" : "text-white/60 hover:bg-white/10 hover:text-white"}`}
+                >
+                  <span
+                    aria-hidden
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${current ? "bg-ball-500" : "bg-white/30"}`}
+                  />
+                  <span className="min-w-0 truncate">{bracket.name}</span>
+                </Link>
+                <BracketMenu
+                  name={bracket.name}
+                  onChoose={(action) => onChoose(action, bracket)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// One sport's groups in the user menu: switch between them, or open the
+// popup to join or create another.
+function GroupSection({
+  title,
+  groups,
+  activeGroupId,
+  switchingId,
+  busy,
+  onSwitch,
+  onJoin,
+}: {
+  title: string;
+  groups: UserGroup[];
+  activeGroupId: string | null;
+  switchingId: string | null;
+  busy: boolean;
+  onSwitch: (groupId: string) => void;
+  onJoin: () => void;
+}) {
+  return (
+    <div role="group" aria-label={title}>
+      <div className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-white/50">
+        {title}
+      </div>
+      {groups.length ? (
+        <div className="max-h-40 overflow-y-auto">
+          {groups.map((group) => {
+            const active = group.id === activeGroupId;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => onSwitch(group.id)}
+                disabled={busy}
+                className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm disabled:cursor-wait ${active ? "bg-white/10 font-semibold text-white" : "text-white/80 hover:bg-white/10"}`}
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {group.name}
+                  {group.role === "admin" && (
+                    <span className="ml-1 text-xs font-normal text-white/50">
+                      admin
+                    </span>
+                  )}
+                </span>
+                {switchingId === group.id ? (
+                  <span className="text-xs text-white/60">...</span>
+                ) : (
+                  active && <CheckIcon />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="px-3 py-2 text-sm text-white/60">No groups yet</p>
+      )}
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onJoin}
+        disabled={busy}
+        className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold text-white/90 hover:bg-white/10 disabled:opacity-50"
+      >
+        <PlusIcon />
+        Join or create a group
+      </button>
+    </div>
+  );
+}
 
 type SwitchedToEmptyGroup = {
   group: UserGroup;
@@ -374,9 +620,11 @@ const UserMenu = ({
   onNavigate,
   groups,
   activeGroupId,
+  cfpGroups,
+  activeCfpGroupId,
   onJoinGroup,
   onSwitchedToEmptyGroup,
-  onResetData,
+  onReset,
 }: {
   // In the collapsed desktop sidebar: only the avatar shows, and the menu
   // opens to its right.
@@ -387,21 +635,33 @@ const UserMenu = ({
   onNavigate: () => void;
   groups: UserGroup[];
   activeGroupId: string | null;
-  onJoinGroup: () => void;
+  cfpGroups: UserGroup[];
+  activeCfpGroupId: string | null;
+  // Opens the popup to join or create a group for that sport.
+  onJoinGroup: (sport: Sport) => void;
   // Called when the user has no picks in the group they switched to but has
   // a bracket in another group they could copy.
   onSwitchedToEmptyGroup: (prompt: SwitchedToEmptyGroup) => void;
-  // Super admin only: asks to wipe every team, game, group, bracket and pick.
-  onResetData: () => void;
+  // Super admin only: asks to wipe the basketball or the playoff data.
+  onReset: (scope: "all" | "cfp") => void;
 }) => {
   const router = useRouter();
-  const settingsActive = isActivePath(usePathname(), "/settings");
+  const pathname = usePathname();
+  const settingsActive = isActivePath(pathname, "/settings");
+  // The CFP pages show the playoff groups; every other page the basketball
+  // ones.
+  const sport: Sport = isActivePath(pathname, "/cfp") ? "cfp" : "basketball";
+  const sportGroups = sport === "cfp" ? cfpGroups : groups;
+  const sportActiveGroupId =
+    sport === "cfp" ? activeCfpGroupId : activeGroupId;
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const label = groupLabel(groups.find((group) => group.id === activeGroupId));
+  const label = groupLabel(
+    sportGroups.find((group) => group.id === sportActiveGroupId),
+  );
   const busy = signingOut || switchingId !== null;
 
   useEffect(() => {
@@ -413,24 +673,31 @@ const UserMenu = ({
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
 
-  async function handleSwitch(groupId: string) {
+  // Basketball and playoff groups are switched separately; only a basketball
+  // switch can offer to copy picks.
+  async function handleSwitch(sport: Sport, groupId: string) {
     if (busy) return;
-    if (groupId === activeGroupId) {
+    if (groupId === (sport === "cfp" ? activeCfpGroupId : activeGroupId)) {
       setOpen(false);
       return;
     }
     setSwitchingId(groupId);
     setError(null);
     try {
-      const response = await fetch("/api/groups/active", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ groupId }),
-      });
+      const response = await fetch(
+        sport === "cfp" ? "/api/cfp/groups/active" : "/api/groups/active",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ groupId }),
+        },
+      );
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Could not switch group");
-      const { group, picksFrom }: { group: UserGroup; picksFrom: PickSource[] } =
-        body;
+      const { group, picksFrom = [] }: {
+        group: UserGroup;
+        picksFrom?: PickSource[];
+      } = body;
       setOpen(false);
       router.refresh();
       if (picksFrom.length)
@@ -461,56 +728,19 @@ const UserMenu = ({
           role="menu"
           className={`absolute inset-x-0 bottom-full z-50 mb-2 rounded-lg border border-white/15 bg-sideline-800 p-1 shadow-lg ${compact ? "lg:inset-x-auto lg:bottom-0 lg:left-full lg:mb-0 lg:ml-3 lg:w-60" : ""}`}
         >
-          <div className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-white/50">
-            Your groups
-          </div>
-          {groups.length ? (
-            <div className="max-h-60 overflow-y-auto">
-              {groups.map((group) => {
-                const active = group.id === activeGroupId;
-                return (
-                  <button
-                    key={group.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    onClick={() => handleSwitch(group.id)}
-                    disabled={busy}
-                    className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm disabled:cursor-wait ${active ? "bg-white/10 font-semibold text-white" : "text-white/80 hover:bg-white/10"}`}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      {group.name}
-                      {group.role === "admin" && (
-                        <span className="ml-1 text-xs font-normal text-white/50">
-                          admin
-                        </span>
-                      )}
-                    </span>
-                    {switchingId === group.id ? (
-                      <span className="text-xs text-white/60">...</span>
-                    ) : (
-                      active && <CheckIcon />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="px-3 py-2 text-sm text-white/60">No groups yet</p>
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
+          {/* Only the groups for the bracket being viewed. */}
+          <GroupSection
+            title={sport === "cfp" ? "CFP groups" : "Basketball groups"}
+            groups={sportGroups}
+            activeGroupId={sportActiveGroupId}
+            switchingId={switchingId}
+            busy={busy}
+            onSwitch={(groupId) => handleSwitch(sport, groupId)}
+            onJoin={() => {
               setOpen(false);
-              onJoinGroup();
+              onJoinGroup(sport);
             }}
-            disabled={busy}
-            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold text-white/90 hover:bg-white/10 disabled:opacity-50"
-          >
-            <PlusIcon />
-            Join another group
-          </button>
+          />
           {error && (
             <p role="alert" className="px-3 py-1 text-xs text-red-300">
               {error}
@@ -539,13 +769,28 @@ const UserMenu = ({
               role="menuitem"
               onClick={() => {
                 setOpen(false);
-                onResetData();
+                onReset("cfp");
+              }}
+              disabled={busy}
+              className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold text-red-300 hover:bg-white/10 disabled:opacity-50"
+            >
+              <ResetIcon />
+              Reset playoff data
+            </button>
+          )}
+          {isSuperAdmin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onReset("all");
               }}
               disabled={busy}
               className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold text-red-300 hover:bg-white/10 disabled:opacity-50"
             >
               <TrashIcon />
-              Reset all data
+              Reset basketball data
             </button>
           )}
           <button

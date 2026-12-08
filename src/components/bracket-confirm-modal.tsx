@@ -22,7 +22,7 @@ const COPY = {
 
 // Confirms resetting a bracket's picks or deleting the bracket, then does it.
 // The user's other brackets don't change, except that brackets after a deleted
-// one move up a number.
+// one move up a number. With sport "cfp" it acts on a playoff bracket.
 export const BracketConfirmModal = ({
   action,
   groupId,
@@ -30,6 +30,7 @@ export const BracketConfirmModal = ({
   bracket,
   viewingNumber,
   onClose,
+  sport = "basketball",
 }: {
   action: "reset" | "delete";
   groupId: string;
@@ -38,7 +39,9 @@ export const BracketConfirmModal = ({
   // The bracket on screen, or null when not on the bracket page.
   viewingNumber: number | null;
   onClose: () => void;
+  sport?: "basketball" | "cfp";
 }) => {
+  const isCfp = sport === "cfp";
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,8 +55,8 @@ export const BracketConfirmModal = ({
       const group = encodeURIComponent(groupId);
       const response = await fetch(
         action === "reset"
-          ? `/api/games/winner?groupId=${group}&bracket=${bracket.number}`
-          : `/api/groups/${group}/brackets?number=${bracket.number}`,
+          ? `${isCfp ? "/api/cfp/picks" : "/api/games/winner"}?groupId=${group}&bracket=${bracket.number}`
+          : `${isCfp ? "/api/cfp/groups" : "/api/groups"}/${group}/brackets?number=${bracket.number}`,
         { method: "DELETE" },
       );
       if (!response.ok) {
@@ -71,7 +74,7 @@ export const BracketConfirmModal = ({
           1,
           viewingNumber === bracket.number ? 1 : viewingNumber - 1,
         );
-        router.push(`/bracket?b=${next}`);
+        router.push(`${isCfp ? "/cfp/bracket" : "/bracket"}?b=${next}`);
       }
       router.refresh();
       onClose();

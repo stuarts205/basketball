@@ -184,7 +184,8 @@ export function AdminMenu() {
   );
 }
 
-function MenuItem({
+// Shared with the playoff's menu (CfpAdminMenu).
+export function MenuItem({
   children,
   onSelect,
   disabled = false,
@@ -210,7 +211,7 @@ function MenuItem({
   );
 }
 
-function EllipsisIcon() {
+export function EllipsisIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
       <circle cx="5" cy="12" r="2" />
@@ -220,7 +221,7 @@ function EllipsisIcon() {
   );
 }
 
-function ResetIcon({ spinning }: { spinning: boolean }) {
+export function ResetIcon({ spinning }: { spinning: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
