@@ -12,10 +12,10 @@ const scopes = {
   },
   cfp: {
     endpoint: "/api/admin/cfp-bracket",
-    title: "Reset playoff data?",
+    title: "Reset football playoff data?",
     description:
       "This deletes the College Football Playoff teams and games and every playoff group, bracket and pick for everyone. User accounts and everything for basketball are kept. This can’t be undone.",
-    confirm: "Reset playoff data",
+    confirm: "Reset data",
   },
 };
 

@@ -775,7 +775,7 @@ const UserMenu = ({
               className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold text-red-300 hover:bg-white/10 disabled:opacity-50"
             >
               <ResetIcon />
-              Reset playoff data
+              Reset football playoff data
             </button>
           )}
           {isSuperAdmin && (
