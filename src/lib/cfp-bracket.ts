@@ -6,6 +6,7 @@ import { Match, Team } from "./types";
 // are the right side. The Semifinal winners meet in the middle.
 export type CfpQuarter = { firstRound: Match; quarterfinal: Match };
 export type CfpBracketState = {
+  // The year the playoff ends, in January; see cfpSeason.
   year: number;
   quarters: [CfpQuarter, CfpQuarter, CfpQuarter, CfpQuarter];
   semifinals: [Match, Match];
@@ -67,6 +68,12 @@ export function allCfpMatches(state: CfpBracketState): Match[] {
 // Where the playoff stands, for how often pages refresh its scores: a game
 // is being played, games are still to come, or every game is final (or
 // there are none).
+// The season the playoff is named for, the year before it ends: the playoff
+// stored as 2027 is the 2026 College Football Playoff.
+export function cfpSeason(year: number) {
+  return year - 1;
+}
+
 export type CfpPhase = "live" | "waiting" | "over";
 
 export function cfpPhase(games: { status: string }[]): CfpPhase {

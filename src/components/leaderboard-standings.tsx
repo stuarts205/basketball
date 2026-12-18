@@ -82,7 +82,7 @@ export function LeaderboardStandings({
             />
           ))}
           {ranked.length === 0 && (
-            <p className="text-sm font-semibold text-gray-700 sm:col-span-3">
+            <p className="rounded-lg border border-gray-200 bg-white p-5 text-sm font-semibold text-gray-700 shadow-sm sm:col-span-3">
               No brackets in this group yet.
             </p>
           )}

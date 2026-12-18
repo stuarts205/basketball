@@ -111,7 +111,7 @@ export default async function BracketPage({
     : mustNameBracket && activeGroup
       ? `Create a bracket to start picking for ${activeGroup.name}`
       : activeGroup
-        ? `${activeBracket?.name ?? "Your picks"} for ${activeGroup.name}. Click any team to advance them to the next round`
+        ? `${activeBracket?.name ?? "Your picks"} for ${activeGroup.name}`
         : "Click any team to advance them to the next round";
 
   return (

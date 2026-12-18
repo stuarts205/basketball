@@ -13,6 +13,7 @@ import {
   CfpBracketState,
   allCfpMatches,
   cfpPhase,
+  cfpSeason,
 } from "@/lib/cfp-bracket";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function CfpLiveBracketPage() {
     <div className="flex min-h-screen flex-col bg-field p-6 pt-16 lg:px-3 lg:pt-6">
       <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">
         <PageHeader
-          title={`${bracket?.year ?? CFP_YEAR} College Football Playoff`}
+          title={`${cfpSeason(bracket?.year ?? CFP_YEAR)} College Football Playoff`}
           subtitle={
             bracket || failed
               ? "Every game and result in the playoff"
@@ -53,7 +54,7 @@ export default async function CfpLiveBracketPage() {
             <CfpAutoRefresh phase={cfpPhase(allCfpMatches(bracket))} />
           </>
         ) : failed ? (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm font-semibold text-red-100">
             Could not load the playoff results. Try again in a minute.
           </p>
         ) : (

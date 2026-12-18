@@ -124,7 +124,7 @@ export const CfpBracket = ({
         />
       )}
       {saveError && (
-        <p role="alert" className="mb-4 text-sm text-red-700">
+        <p role="alert" className="mb-4 text-sm font-semibold text-red-100">
           {saveError}
         </p>
       )}

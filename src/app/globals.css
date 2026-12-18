@@ -78,15 +78,15 @@
   background-attachment: fixed;
 }
 
-/* The turf behind the football pages: plain green, light enough that the
-   dark page titles stay readable, as on the court. The field's markings go on the bracket itself
-   (bg-field-markings). */
+/* The turf behind the football pages: a deep green, so text on it is light
+   (PageHeader on the CFP pages). The field's markings go on the bracket
+   itself (bg-field-markings). */
 @utility bg-field {
-  background-color: #a8c995;
+  background-color: #2e6b3b;
   /* Gloss from the stadium lights */
   background-image: radial-gradient(
     ellipse at 50% 40%,
-    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0.12),
     transparent 70%
   );
   background-position: center;

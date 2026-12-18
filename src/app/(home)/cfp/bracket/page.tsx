@@ -5,7 +5,7 @@ import { parseBracketNumber } from "@/lib/brackets";
 import {
   allCfpMatches,
   cfpPhase,
-  cfpPlayoffStarted,
+  cfpSeason,
 } from "@/lib/cfp-bracket";
 import { refreshCfpScores } from "@/lib/cfp-live";
 import {
@@ -19,7 +19,6 @@ import { resolveActiveGroup } from "@/lib/groups";
 import { loadCfpBracket } from "@/lib/load-cfp";
 import { CfpAutoRefresh } from "@/components/cfp-auto-refresh";
 import { CfpBracket } from "@/components/cfp-bracket";
-import { CfpResetPicksButton } from "@/components/cfp-reset-picks-button";
 import { GroupPickerModal } from "@/components/group-picker-modal";
 import { LoadBracketButton } from "@/components/load-bracket-button";
 import { CreateBracketPrompt } from "@/components/create-bracket-prompt";
@@ -112,27 +111,16 @@ export default async function CfpBracketPage({
     : mustNameBracket && pickingGroup
       ? `Create a bracket to start picking for ${pickingGroup.name}`
       : pickingGroup
-        ? `${activeBracket.name} for ${pickingGroup.name}. Click any team to advance them to the next round`
+        ? `${activeBracket.name} for ${pickingGroup.name}`
         : "Join a playoff group to make your picks";
 
   return (
     <div className="flex min-h-screen flex-col bg-field p-6 pt-16 lg:px-3 lg:pt-6">
       <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">
         <PageHeader
-          title={`${bracket.year} College Football Playoff`}
+          title={`${cfpSeason(bracket.year)} College Football Playoff`}
           subtitle={subtitle}
           adminMenu="cfp"
-          actions={
-            pickingGroup &&
-            !mustNameBracket && (
-              <CfpResetPicksButton
-                groupId={pickingGroup.id}
-                groupName={pickingGroup.name}
-                bracket={activeBracket}
-                disabled={cfpPlayoffStarted(allCfpMatches(bracket))}
-              />
-            )
-          }
         />
         {mustNameBracket && pickingGroup && (
           <CreateBracketPrompt groupName={pickingGroup.name} />

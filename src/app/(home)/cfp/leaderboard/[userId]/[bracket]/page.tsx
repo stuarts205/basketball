@@ -5,7 +5,7 @@ import { CfpAutoRefresh } from "@/components/cfp-auto-refresh";
 import { CfpBracket } from "@/components/cfp-bracket";
 import { PageHeader } from "@/components/page-header";
 import { auth } from "@/lib/auth";
-import { allCfpMatches, cfpPhase } from "@/lib/cfp-bracket";
+import { allCfpMatches, cfpPhase, cfpSeason } from "@/lib/cfp-bracket";
 import { ACTIVE_CFP_GROUP_COOKIE } from "@/lib/cfp-groups";
 import { refreshCfpScores } from "@/lib/cfp-live";
 import {
@@ -75,7 +75,7 @@ export default async function CfpLeaderboardBracketPage({
           Back to leaderboard
         </Link>
         <PageHeader
-          title={`${entry.userName}'s ${state.year} Playoff Bracket`}
+          title={`${entry.userName}'s ${cfpSeason(state.year)} Playoff Bracket`}
           subtitle={`${entry.bracketName} in ${activeGroup.name}`}
           adminMenu="cfp"
         />
