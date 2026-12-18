@@ -116,8 +116,8 @@ export const MatchCard = ({
   const large = size === "large";
   const cardH = large ? LARGE_CARD_H : CARD_H;
   const rowH = large ? LARGE_ROW_H : ROW_H;
-  const text = large ? "text-base" : "text-sm";
-  const logoSize = large ? 22 : 16;
+  const text = large ? "text-lg" : "text-sm";
+  const logoSize = large ? 26 : 16;
   return (
     <div
       className={`pointer-events-auto shrink-0 flex flex-col justify-center bg-white rounded-lg shadow-md overflow-hidden ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
@@ -125,7 +125,7 @@ export const MatchCard = ({
     >
       {(match.actualWinner || match.detail) && (
         <div
-          className={`flex shrink-0 items-center justify-between gap-1 px-3 leading-3 ${large ? "text-[10px]" : "text-[8px]"}`}
+          className={`flex shrink-0 items-center justify-between gap-1 px-3 leading-3 ${large ? "text-xs" : "text-[8px]"}`}
           style={{ height: cardH - rowH * 2 - 2 }}
         >
           <GameStatus match={match} />
@@ -182,7 +182,7 @@ export const MatchCard = ({
             ].join(" ")}
           >
             <span
-              className={`w-4 shrink-0 ${large ? "text-xs" : "text-[11px]"} ${isWinner ? "text-gray-500" : "text-gray-300"}`}
+              className={`${large ? "w-5 text-sm" : "w-4 text-[11px]"} shrink-0 ${isWinner ? "text-gray-500" : "text-gray-300"}`}
             >
               {shownTeam?.seed ?? pendingTeams?.[0]?.seed ?? ""}
             </span>

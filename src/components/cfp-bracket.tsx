@@ -5,7 +5,7 @@ import { ScoreSummary } from "./full-bracket";
 import { Match, Team } from "@/lib/types";
 import React, { useRef, useState } from "react";
 import { CfpBracketView } from "./cfp-bracket-view";
-import { CfpTiebreakerModal, CfpTiebreakerPanel } from "./cfp-tiebreaker";
+import { CfpTiebreakerModal, championshipMatchup } from "./cfp-tiebreaker";
 
 // The signed-in user's playoff bracket. Each pick is saved to the active
 // playoff group as it's made, and the bracket redraws from what was saved.
@@ -39,8 +39,11 @@ export const CfpBracket = ({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const saveRef = useRef(false);
-  // Asks for the tiebreaker right after a champion is picked without one.
+  // Asks for the tiebreaker score after the first champion pick, when the
+  // champion is switched, and when asked to from the title game.
   const [askTiebreaker, setAskTiebreaker] = useState(false);
+  // A different champion the user clicked, saved only with its score.
+  const [newChampion, setNewChampion] = useState<string | null>(null);
 
   async function handleSelectTeam(match: Match, team: Team) {
     if (!groupId) {
@@ -48,6 +51,14 @@ export const CfpBracket = ({
       return;
     }
     if (match.winner?.name === team.name) return;
+    if (
+      match.id === "cfp-championship" &&
+      state.picks?.["cfp-championship"]
+    ) {
+      setNewChampion(team.name);
+      setAskTiebreaker(true);
+      return;
+    }
     if (saveRef.current) return;
     saveRef.current = true;
     setSaving(true);
@@ -67,8 +78,7 @@ export const CfpBracket = ({
       if (!response.ok) throw new Error(body.error ?? "Could not save this pick");
       const saved: CfpBracketState = body.state;
       setState(saved);
-      if (match.id === "cfp-championship" && !saved.tiebreaker)
-        setAskTiebreaker(true);
+      if (match.id === "cfp-championship") setAskTiebreaker(true);
     } catch (error) {
       setSaveError(
         error instanceof Error ? error.message : "Could not save this pick",
@@ -82,30 +92,35 @@ export const CfpBracket = ({
   // The score, once any playoff game has a result.
   const played = allCfpMatches(state).some((match) => match.actualWinner);
   const score = played && scoreLabel ? scoreCfpBracket(state) : null;
+  // The tiebreaker can be entered or changed from the title game once a
+  // champion is picked, until the Championship starts. The super admin makes
+  // no picks, so has no tiebreaker.
+  const canEditGuess =
+    Boolean(scoreLabel && groupId && !readOnly && championshipMatchup(state)) &&
+    state.championship.status === "upcoming";
 
   return (
     <div className="min-w-0">
       {score && scoreLabel && <ScoreSummary score={score} label={scoreLabel} />}
-      {/* The super admin makes no picks, so has no tiebreaker. */}
-      {scoreLabel && (
-        <CfpTiebreakerPanel
-          state={state}
-          groupId={groupId}
-          bracketNumber={bracketNumber}
-          readOnly={readOnly}
-          onSaved={setState}
-        />
-      )}
       {askTiebreaker && groupId && !readOnly && (
         <CfpTiebreakerModal
           state={state}
           groupId={groupId}
           bracketNumber={bracketNumber}
+          newChampion={newChampion ?? undefined}
           onSaved={(saved) => {
             setState(saved);
+            setNewChampion(null);
             setAskTiebreaker(false);
           }}
-          onClose={() => setAskTiebreaker(false)}
+          onChampionSaved={(saved) => {
+            setState(saved);
+            setNewChampion(null);
+          }}
+          onClose={() => {
+            setNewChampion(null);
+            setAskTiebreaker(false);
+          }}
         />
       )}
       {saveError && (
@@ -115,13 +130,17 @@ export const CfpBracket = ({
       )}
       {readOnly ? (
         <fieldset disabled className="min-w-0 [&_button]:pointer-events-none">
-          <CfpBracketView state={state} onSelectTeam={() => {}} />
+          <CfpBracketView
+            state={state}
+            onSelectTeam={() => {}}
+          />
         </fieldset>
       ) : (
         <CfpBracketView
           state={state}
           onSelectTeam={handleSelectTeam}
           busy={saving}
+          onEditGuess={canEditGuess ? () => setAskTiebreaker(true) : undefined}
         />
       )}
     </div>

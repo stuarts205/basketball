@@ -11,15 +11,16 @@ import {
 } from "@/lib/types";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChampionCard } from "./champion-card";
-import { ChampionshipCard } from "./championship-card";
+import { ChampionshipCard, ChampionshipGuess } from "./championship-card";
 import { MatchCard } from "./match-card";
 
-// Desktop layout, in unscaled pixels, sized for the large game cards. Their
-// width fits the longest team name (see cardWidthFor). Columns from the left
+// Desktop layout, in unscaled pixels, sized for the large game cards. They
+// and the title game are as wide as the longest team name needs (see
+// measureWidths). Columns from the left
 // edge: First Round, Quarterfinals, Semifinals, then the title game in the
 // middle and the same columns mirrored on the right.
-const GAP = 40;
-const CHAMP_W = 320;
+const GAP = 32;
+const MIN_CHAMP_W = 360;
 const LABEL_H = 40;
 // Distance between the two Quarterfinals on one side.
 const QUARTER_H = 200;
@@ -35,44 +36,87 @@ const r1Top = (index: number) => qfTop(index) + TOP_SLOT - CARD_H / 2;
 const SF_CENTER = (qfTop(0) + qfTop(1) + CARD_H) / 2;
 const SF_TOP = SF_CENTER - CARD_H / 2;
 const HEIGHT = qfTop(1) + CARD_H + 24;
-// Room for the champion under the title game once one is picked.
-const HEIGHT_WITH_CHAMPION = SF_CENTER + 330;
+// Space between the title game and the champion under it, and below that.
+const UNDER_TITLE_GAP = 24;
 
 const ROUND_LABELS = ["First Round", "Quarterfinals", "Semifinals"];
 
 // Everything in a large card's team row besides the name: side padding, the
 // seed, the logo, the gaps between them, a score and a pick's ✓ or ✕.
-const ROW_EXTRAS_W = 130;
+const ROW_EXTRAS_W = 145;
+// Everything in one of the title game's two team panels besides the name:
+// padding, the seed, a pick's ✓ or ✕, the gaps and a two-digit score.
+const CHAMP_PANEL_EXTRAS_W = 135;
+// The title game card's own padding and border, around its two panels.
+const CHAMP_FRAME_W = 34;
 
-// The narrowest card that shows every team's full name in bold, measured in
-// the page's font, and never narrower than MIN_CARD_W.
-function cardWidthFor(names: string[]) {
+// The narrowest game cards and title game that show every team's full name
+// in bold, measured in the page's font: the game cards at 18px, never
+// narrower than MIN_CARD_W, and the title game's two side-by-side panels at
+// 16px, never narrower than MIN_CHAMP_W.
+function measureWidths(names: string[]) {
   const context = document.createElement("canvas").getContext("2d");
-  if (!context) return MIN_CARD_W;
-  context.font = `700 16px ${getComputedStyle(document.body).fontFamily}`;
-  const longest = Math.max(
-    0,
-    ...names.map((name) => context.measureText(name).width),
-  );
-  return Math.max(MIN_CARD_W, Math.ceil(ROW_EXTRAS_W + longest));
+  if (!context) return { card: MIN_CARD_W, champ: MIN_CHAMP_W };
+  const fontFamily = getComputedStyle(document.body).fontFamily;
+  const longest = (size: number) => {
+    context.font = `700 ${size}px ${fontFamily}`;
+    return Math.max(0, ...names.map((name) => context.measureText(name).width));
+  };
+  return {
+    card: Math.max(MIN_CARD_W, Math.ceil(ROW_EXTRAS_W + longest(18))),
+    champ: Math.max(
+      MIN_CHAMP_W,
+      Math.ceil(2 * (CHAMP_PANEL_EXTRAS_W + longest(16)) + CHAMP_FRAME_W),
+    ),
+  };
 }
 
 type SelectTeam = (match: Match, team: Team) => void;
 
+// `onEditGuess` lets the user enter or change their tiebreaker from the
+// title game.
 export const CfpBracketView = ({
   state,
   onSelectTeam,
   busy = false,
+  onEditGuess,
 }: {
   state: CfpBracketState;
   onSelectTeam: SelectTeam;
   busy?: boolean;
+  onEditGuess?: () => void;
 }) => (
-  <fieldset disabled={busy} aria-busy={busy} className="min-w-0 py-4 lg:p-8">
-    <MobileBracket state={state} onSelectTeam={onSelectTeam} />
-    <DesktopBracket state={state} onSelectTeam={onSelectTeam} />
+  // On desktop the whole field is drawn behind the bracket, as wide as it:
+  // the section is at least a field's height for its width, with the
+  // bracket centered in it.
+  <fieldset
+    disabled={busy}
+    aria-busy={busy}
+    className="min-w-0 py-4 lg:flex lg:aspect-1200/533 lg:flex-col lg:justify-center lg:bg-field-markings lg:p-8"
+  >
+    <MobileBracket
+      state={state}
+      onSelectTeam={onSelectTeam}
+      onEditGuess={onEditGuess}
+    />
+    <DesktopBracket
+      state={state}
+      onSelectTeam={onSelectTeam}
+      onEditGuess={onEditGuess}
+    />
   </fieldset>
 );
+
+// The user's tiebreaker for the title game, once they've picked a champion
+// and guessed the score.
+function championshipGuess(
+  state: CfpBracketState,
+): ChampionshipGuess | undefined {
+  const champion = state.picks?.["cfp-championship"];
+  return champion && state.tiebreaker
+    ? { champion, ...state.tiebreaker }
+    : undefined;
+}
 
 function RoundLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -86,9 +130,11 @@ function RoundLabel({ children }: { children: React.ReactNode }) {
 function MobileBracket({
   state,
   onSelectTeam,
+  onEditGuess,
 }: {
   state: CfpBracketState;
   onSelectTeam: SelectTeam;
+  onEditGuess?: () => void;
 }) {
   const rounds = [
     {
@@ -126,9 +172,16 @@ function MobileBracket({
           match={state.championship}
           onSelectTeam={onSelectTeam}
           width="100%"
+          guess={championshipGuess(state)}
+          onEditGuess={onEditGuess}
+          large
         />
         {state.championship.winner && (
-          <ChampionCard team={state.championship.winner} width="100%" />
+          <ChampionCard
+            team={state.championship.winner}
+            width="100%"
+            large
+          />
         )}
       </div>
     </div>
@@ -139,20 +192,54 @@ function MobileBracket({
 function DesktopBracket({
   state,
   onSelectTeam,
+  onEditGuess,
 }: {
   state: CfpBracketState;
   onSelectTeam: SelectTeam;
+  onEditGuess?: () => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const underTitleRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  // Unscaled heights of the title game and of the champion under it, which
+  // grow the bracket downward.
+  const [titleH, setTitleH] = useState(0);
+  const [underTitleH, setUnderTitleH] = useState(0);
   // Measured once the page's font has loaded; the bracket stays hidden until
   // then so it never shows at the wrong width.
-  const [measuredW, setMeasuredW] = useState<number | null>(null);
-  const CARD_W = measuredW ?? MIN_CARD_W;
+  const [measured, setMeasured] = useState<{
+    card: number;
+    champ: number;
+  } | null>(null);
+  const CARD_W = measured?.card ?? MIN_CARD_W;
+  const CHAMP_W = measured?.champ ?? MIN_CHAMP_W;
   const COLUMN = CARD_W + GAP;
   const WIDTH = 6 * COLUMN + CHAMP_W;
   const champion = state.championship.winner;
-  const height = champion ? HEIGHT_WITH_CHAMPION : HEIGHT;
+  const hasChampion = champion != null;
+  const height = hasChampion
+    ? Math.max(
+        HEIGHT,
+        SF_CENTER + titleH / 2 + UNDER_TITLE_GAP + underTitleH + UNDER_TITLE_GAP,
+      )
+    : HEIGHT;
+
+  useLayoutEffect(() => {
+    const title = titleRef.current;
+    const under = underTitleRef.current;
+    if (!title) return;
+    // offsetHeight ignores the scale transform.
+    const update = () => {
+      setTitleH(title.offsetHeight);
+      setUnderTitleH(under?.offsetHeight ?? 0);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(title);
+    if (under) observer.observe(under);
+    return () => observer.disconnect();
+  }, [hasChampion]);
 
   // The names of every team in the bracket. Picks move teams between games
   // but never change this list, so picking doesn't measure again.
@@ -168,7 +255,7 @@ function DesktopBracket({
   useEffect(() => {
     let cancelled = false;
     document.fonts.ready.then(() => {
-      if (!cancelled) setMeasuredW(cardWidthFor(teamNames.split("\n")));
+      if (!cancelled) setMeasured(measureWidths(teamNames.split("\n")));
     });
     return () => {
       cancelled = true;
@@ -230,7 +317,7 @@ function DesktopBracket({
   return (
     <div
       ref={viewportRef}
-      className={`relative hidden w-full overflow-hidden lg:block ${measuredW === null ? "invisible" : ""}`}
+      className={`relative hidden w-full overflow-hidden lg:block ${measured === null ? "invisible" : ""}`}
       style={{ height: height * scale }}
     >
       <div
@@ -283,6 +370,7 @@ function DesktopBracket({
         {/* The title game is centered on the Semifinal lines, with the
             champion just below it. */}
         <div
+          ref={titleRef}
           className="absolute"
           style={{
             left: champLeft,
@@ -295,10 +383,17 @@ function DesktopBracket({
             match={state.championship}
             onSelectTeam={onSelectTeam}
             width={CHAMP_W}
+            guess={championshipGuess(state)}
+            onEditGuess={onEditGuess}
+            large
           />
           {champion && (
-            <div className="absolute left-1/2 top-full mt-6 -translate-x-1/2">
-              <ChampionCard team={champion} />
+            <div
+              ref={underTitleRef}
+              className="absolute left-0 top-full flex w-full justify-center"
+              style={{ marginTop: UNDER_TITLE_GAP }}
+            >
+              <ChampionCard team={champion} large />
             </div>
           )}
         </div>
