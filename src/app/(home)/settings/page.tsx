@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   if (!session.user.isSuperAdmin) redirect("/live-bracket");
 
   return (
-    <div className="min-h-screen bg-court p-6 pt-16 lg:px-3 lg:pt-6">
+    <div className="min-h-screen bg-lobby p-6 pt-16 lg:px-3 lg:pt-6">
       <div className="w-full min-w-0 mx-auto">
         <PageHeader
           title="Settings"

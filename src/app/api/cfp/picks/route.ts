@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { parseBracketNumber } from "@/lib/brackets";
 import { allCfpMatches } from "@/lib/cfp-bracket";
 import { findCfpUserGroup, hasCfpBracket } from "@/lib/cfp-groups";
+import { hasCfpPlayoffStarted } from "@/lib/cfp-live";
 import { UUID_PATTERN } from "@/lib/groups";
 import { CfpBracketOwner, loadCfpBracket } from "@/lib/load-cfp";
 
@@ -80,6 +81,11 @@ export async function DELETE(request: Request) {
     const result = await db.transaction(async (tx) => {
       const refused = await checkOwner(tx, owner);
       if (refused) return refused;
+      if (await hasCfpPlayoffStarted(tx))
+        return {
+          status: 409,
+          body: { error: "Picks can't be reset once the playoff has started" },
+        };
       await tx.delete(cfpPicks).where(ownPicks(owner));
       const state = await loadCfpBracket(owner, tx);
       return state ? { status: 200, body: { state } } : notLoaded;
@@ -137,6 +143,8 @@ export async function PUT(request: Request) {
       if (!match) return { status: 404, body: { error: "Game not found" } };
       if (match.actualWinner)
         return { status: 409, body: { error: "This game is already over" } };
+      if (match.status !== "upcoming")
+        return { status: 409, body: { error: "This game has already started" } };
       if (match.teams.some((team) => team === null))
         return {
           status: 409,
@@ -264,10 +272,16 @@ export async function PATCH(request: Request) {
       const refused = await checkOwner(tx, owner);
       if (refused) return refused;
       const [championship] = await tx
-        .select({ id: cfpGames.id })
+        .select({ id: cfpGames.id, status: cfpGames.status })
         .from(cfpGames)
         .where(eq(cfpGames.gameId, "cfp-championship"));
       if (!championship) return notLoaded;
+      // No guessing the score once it's on the scoreboard.
+      if (championship.status !== "upcoming")
+        return {
+          status: 409,
+          body: { error: "The Championship has already started" },
+        };
       const updated = await tx
         .update(cfpPicks)
         .set({ finalScoreWinner: winnerScore, finalScoreLoser: loserScore })

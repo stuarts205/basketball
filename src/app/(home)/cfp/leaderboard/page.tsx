@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { CfpAutoRefresh } from "@/components/cfp-auto-refresh";
 import { LeaderboardStandings } from "@/components/leaderboard-standings";
 import { PageHeader } from "@/components/page-header";
 import { auth } from "@/lib/auth";
@@ -8,6 +9,7 @@ import {
   resolveCfpLeaderboardGroup,
 } from "@/lib/cfp-leaderboard";
 import { ACTIVE_CFP_GROUP_COOKIE } from "@/lib/cfp-groups";
+import { loadCfpPhase, refreshCfpScores } from "@/lib/cfp-live";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +31,14 @@ export default async function CfpLeaderboardPage({
     activeGroupId: cookieStore.get(ACTIVE_CFP_GROUP_COOKIE)?.value,
     requestedGroupId: query.group,
   });
-  const entries = activeGroup ? await loadCfpLeaderboard(activeGroup.id) : [];
+  await refreshCfpScores();
+  const [entries, phase] = await Promise.all([
+    activeGroup ? loadCfpLeaderboard(activeGroup.id) : [],
+    loadCfpPhase(),
+  ]);
 
   return (
-    <div className="min-h-screen bg-court p-6 pt-16 lg:px-3 lg:pt-6">
+    <div className="min-h-screen bg-field p-6 pt-16 lg:px-3 lg:pt-6">
       <div className="mx-auto w-full min-w-0">
         <PageHeader
           title="CFP Leaderboard"
@@ -54,6 +60,7 @@ export default async function CfpLeaderboardPage({
           currentUserId={session.user.id}
           isSuperAdmin={isSuperAdmin}
         />
+        <CfpAutoRefresh phase={phase} />
       </div>
     </div>
   );

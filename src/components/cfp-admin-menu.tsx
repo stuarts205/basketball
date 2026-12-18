@@ -29,8 +29,8 @@ export function CfpAdminMenuProvider({
   );
 }
 
-// The super admin's round-by-round simulation menu for the playoff, like
-// AdminMenu for basketball. Shows nothing for anyone else. Saved results
+// The super admin's results menu for the playoff: sync the real scores now,
+// or simulate round by round like AdminMenu for basketball. Shows nothing for anyone else. Saved results
 // apply to everyone, so the page is refreshed to show them.
 export function CfpAdminMenu() {
   const playoff = useContext(CfpTournamentContext);
@@ -67,29 +67,34 @@ export function CfpAdminMenu() {
   const nextRound = roundsDone === -1 ? ROUNDS.length : roundsDone;
   const busy = storing || refreshing;
 
-  // `through` is a round number (1 = First Round); null resets.
-  async function simulate(through: number | null) {
+  // `through` is a round number (1 = First Round); null resets and "live"
+  // syncs the real scores.
+  async function simulate(through: number | null | "live") {
     setStoring(true);
     setStatus(null);
     setError(null);
     try {
       const response = await fetch(
         "/api/admin/cfp-results",
-        through
-          ? {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ through }),
-            }
-          : { method: "DELETE" },
+        through === "live"
+          ? { method: "POST" }
+          : through
+            ? {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ through }),
+              }
+            : { method: "DELETE" },
       );
       const body = await response.json();
       if (!response.ok)
         throw new Error(body.error ?? "Could not save the results");
       setStatus(
-        through
-          ? `Played ${body.decided} playoff games for everyone`
-          : "Cleared the playoff scores and winners",
+        through === "live"
+          ? `Synced live scores: ${body.live} live, ${body.final} final`
+          : through
+            ? `Played ${body.decided} playoff games for everyone`
+            : "Cleared the playoff scores and winners",
       );
       startRefresh(() => router.refresh());
     } catch (error) {
@@ -131,6 +136,14 @@ export function CfpAdminMenu() {
             onClick={() => setMenuOpen(false)}
             className="absolute right-0 top-full z-30 mt-2 w-60 rounded-lg border border-gray-200 bg-white p-1 text-sm shadow-lg"
           >
+            <MenuItem
+              disabled={busy}
+              hint="Saves the real scores and winners from the scoreboard now"
+              onSelect={() => simulate("live")}
+            >
+              Sync Live Scores
+            </MenuItem>
+            <div className="my-1 border-t border-gray-100" />
             <p className="px-3 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">
               Simulate through
             </p>

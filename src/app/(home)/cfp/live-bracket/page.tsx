@@ -4,10 +4,16 @@ import { auth } from "@/lib/auth";
 import { CFP_YEAR } from "@/lib/cfp-import";
 import { emptyCfpBracket } from "@/lib/empty-brackets";
 import { loadCfpBracket } from "@/lib/load-cfp";
+import { refreshCfpScores } from "@/lib/cfp-live";
+import { CfpAutoRefresh } from "@/components/cfp-auto-refresh";
 import { CfpLiveBracketView } from "@/components/cfp-live-bracket-view";
 import { NoBracketModal } from "@/components/no-bracket-modal";
 import { PageHeader } from "@/components/page-header";
-import { CfpBracketState } from "@/lib/cfp-bracket";
+import {
+  CfpBracketState,
+  allCfpMatches,
+  cfpPhase,
+} from "@/lib/cfp-bracket";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +27,7 @@ export default async function CfpLiveBracketPage() {
   let bracket: CfpBracketState | null = null;
   let failed = false;
   try {
+    await refreshCfpScores();
     bracket = await loadCfpBracket();
   } catch (error) {
     failed = true;
@@ -28,7 +35,7 @@ export default async function CfpLiveBracketPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-court p-6 pt-16 lg:px-3 lg:pt-6">
+    <div className="flex min-h-screen flex-col bg-field p-6 pt-16 lg:px-3 lg:pt-6">
       <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">
         <PageHeader
           title={`${bracket?.year ?? CFP_YEAR} College Football Playoff`}
@@ -41,7 +48,10 @@ export default async function CfpLiveBracketPage() {
         />
         {bracket ? (
           // The bracket sits in the middle of the space under the header.
-          <CfpLiveBracketView state={bracket} />
+          <>
+            <CfpLiveBracketView state={bracket} />
+            <CfpAutoRefresh phase={cfpPhase(allCfpMatches(bracket))} />
+          </>
         ) : failed ? (
           <p role="alert" className="text-sm text-red-700">
             Could not load the playoff results. Try again in a minute.

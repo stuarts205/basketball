@@ -8,7 +8,7 @@ import { CFP_ROUNDS } from "./cfp-bracket";
 // against. Picks themselves are never changed.
 
 // Game ids by round, in bracket order (see CFP_ROUNDS).
-const ROUND_GAME_IDS = [
+export const ROUND_GAME_IDS = [
   ["cfp-r1-1", "cfp-r1-2", "cfp-r1-3", "cfp-r1-4"],
   ["cfp-qf-1", "cfp-qf-2", "cfp-qf-3", "cfp-qf-4"],
   ["cfp-sf-1", "cfp-sf-2"],
@@ -17,7 +17,7 @@ const ROUND_GAME_IDS = [
 
 // Where each game's winner goes in the stored games. A First Round winner
 // joins the bye team (team1) as a Quarterfinal's team2.
-const WINNER_GOES_TO: Record<string, { gameId: string; slot: "team1Id" | "team2Id" }> = {
+export const WINNER_GOES_TO: Record<string, { gameId: string; slot: "team1Id" | "team2Id" }> = {
   "cfp-r1-1": { gameId: "cfp-qf-1", slot: "team2Id" },
   "cfp-r1-2": { gameId: "cfp-qf-2", slot: "team2Id" },
   "cfp-r1-3": { gameId: "cfp-qf-3", slot: "team2Id" },
@@ -88,6 +88,8 @@ export async function simulateCfpThrough(
         if (!played) {
           entry.actualWinnerTeamId = null;
           entry.actualScore1 = entry.actualScore2 = null;
+          entry.status = "upcoming";
+          entry.statusDetail = null;
           continue;
         }
         // Keep a saved result whose winner is still in this game.
@@ -105,6 +107,8 @@ export async function simulateCfpThrough(
           entry.actualScore1 = winnerSlot === 0 ? winnerScore : loserScore;
           entry.actualScore2 = winnerSlot === 0 ? loserScore : winnerScore;
         }
+        entry.status = "final";
+        entry.statusDetail = "Final";
         decided++;
         const next = WINNER_GOES_TO[gameId];
         if (next) game(next.gameId)[next.slot] = entry.actualWinnerTeamId;
@@ -120,6 +124,8 @@ export async function simulateCfpThrough(
           actualWinnerTeamId: entry.actualWinnerTeamId,
           actualScore1: entry.actualScore1,
           actualScore2: entry.actualScore2,
+          status: entry.status,
+          statusDetail: entry.statusDetail,
         })
         .where(eq(cfpGames.id, entry.id));
     }

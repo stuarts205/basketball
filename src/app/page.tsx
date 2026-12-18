@@ -11,7 +11,7 @@ export default async function Page() {
   if (session) redirect("/live-bracket");
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-court p-6">
+    <div className="flex min-h-screen items-center justify-center bg-lobby p-6">
       <AuthForm />
     </div>
   );

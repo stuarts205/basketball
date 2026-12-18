@@ -69,6 +69,47 @@
   background-attachment: fixed;
 }
 
+/* A football field (120 x 53 1/3 yd, 10 units per yard) seen from above:
+   sidelines, end zones, goal lines and a line every five yards, mowed in
+   five-yard stripes, with the yard numbers, sideline ticks and college hash
+   marks. Light turf so the dark page titles stay readable, as on the court. */
+@utility bg-field {
+  --field-markings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 533' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3Cpattern id='mow' x='100' width='100' height='533' patternUnits='userSpaceOnUse'%3E%3Crect width='50' height='533' fill='rgb(255 255 255 / 0.16)'/%3E%3C/pattern%3E%3C/defs%3E%3Crect x='0' y='0' width='100' height='533' fill='rgb(22 90 46 / 0.12)'/%3E%3Crect x='1100' y='0' width='100' height='533' fill='rgb(22 90 46 / 0.12)'/%3E%3Crect x='100' y='0' width='1000' height='533' fill='url(%23mow)'/%3E%3Cg stroke='rgb(255 255 255 / 0.75)' fill='none'%3E%3Crect x='3' y='3' width='1194' height='527' stroke-width='6'/%3E%3Cpath d='M100 0V533M1100 0V533' stroke-width='5'/%3E%3Cpath d='M150 0V533M200 0V533M250 0V533M300 0V533M350 0V533M400 0V533M450 0V533M500 0V533M550 0V533M600 0V533M650 0V533M700 0V533M750 0V533M800 0V533M850 0V533M900 0V533M950 0V533M1000 0V533M1050 0V533' stroke-width='3'/%3E%3Cpath d='M100 12H1100M100 521H1100' stroke-width='14' stroke-dasharray='2 8'/%3E%3Cpath d='M100 200H1100M100 333H1100' stroke-width='10' stroke-dasharray='2 8'/%3E%3C/g%3E%3Cg fill='rgb(255 255 255 / 0.6)' font-family='Arial, Helvetica, sans-serif' font-weight='700' font-size='44' text-anchor='middle'%3E%3Ctext x='200' y='470'%3E10%3C/text%3E%3Ctext x='200' y='63' transform='rotate(180 200 63)'%3E10%3C/text%3E%3Ctext x='300' y='470'%3E20%3C/text%3E%3Ctext x='300' y='63' transform='rotate(180 300 63)'%3E20%3C/text%3E%3Ctext x='400' y='470'%3E30%3C/text%3E%3Ctext x='400' y='63' transform='rotate(180 400 63)'%3E30%3C/text%3E%3Ctext x='500' y='470'%3E40%3C/text%3E%3Ctext x='500' y='63' transform='rotate(180 500 63)'%3E40%3C/text%3E%3Ctext x='600' y='470'%3E50%3C/text%3E%3Ctext x='600' y='63' transform='rotate(180 600 63)'%3E50%3C/text%3E%3Ctext x='700' y='470'%3E40%3C/text%3E%3Ctext x='700' y='63' transform='rotate(180 700 63)'%3E40%3C/text%3E%3Ctext x='800' y='470'%3E30%3C/text%3E%3Ctext x='800' y='63' transform='rotate(180 800 63)'%3E30%3C/text%3E%3Ctext x='900' y='470'%3E20%3C/text%3E%3Ctext x='900' y='63' transform='rotate(180 900 63)'%3E20%3C/text%3E%3Ctext x='1000' y='470'%3E10%3C/text%3E%3Ctext x='1000' y='63' transform='rotate(180 1000 63)'%3E10%3C/text%3E%3C/g%3E%3C/svg%3E");
+
+  --field-turf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M1 2h1v2H1zM7 1h1v2H7zM4 7h1v2H4zM10 6h1v2h-1zM2 10h1v2H2z' fill='rgb(40 96 44 / 0.12)'/%3E%3Cpath d='M5 3h1v2H5zM9 10h1v2H9zM0 6h1v2H0z' fill='rgb(255 255 255 / 0.18)'/%3E%3C/svg%3E");
+
+  background-color: #bfd9ae;
+  background-image:
+    var(--field-markings),
+    /* Gloss from the stadium lights */
+    radial-gradient(
+      ellipse at 50% 40%,
+      rgb(255 255 255 / 0.35),
+      transparent 70%
+    ),
+    /* Blades of grass */
+    var(--field-turf);
+  background-size: cover, auto, auto;
+  background-position: center;
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-attachment: fixed;
+}
+
+/* For pages that belong to neither sport, such as signing in: a plain light
+   wall with a faint dot grid and the same overhead light. */
+@utility bg-lobby {
+  background-color: #eeedea;
+  background-image:
+    radial-gradient(
+      ellipse at 50% 35%,
+      rgb(255 255 255 / 0.8),
+      transparent 70%
+    ),
+    radial-gradient(rgb(28 23 21 / 0.09) 1px, transparent 1.5px);
+  background-size: auto, 18px 18px;
+  background-attachment: fixed;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;

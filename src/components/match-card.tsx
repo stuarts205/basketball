@@ -12,9 +12,33 @@ import Image from "next/image";
 import React from "react";
 import { getTeamLogoUrl } from "@/lib/team-logos";
 
-// A game with a result can't be picked any more.
+// A game that has started or has a result can't be picked any more.
 export function isFinished(match: Match) {
-  return match.status === "final" || match.actualWinner != null;
+  return match.status !== "upcoming" || match.actualWinner != null;
+}
+
+// The line above a game's teams: its winner once there is one, otherwise
+// the live game state or kickoff time from the scoreboard.
+export function GameStatus({ match }: { match: Match }) {
+  if (match.actualWinner)
+    return (
+      <span className="min-w-0 truncate text-gray-500">
+        Winner: {match.actualWinner.name}
+      </span>
+    );
+  if (match.status === "live")
+    return (
+      <span className="flex min-w-0 items-center gap-1 font-bold text-red-600">
+        <span
+          aria-hidden
+          className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-red-600"
+        />
+        <span className="truncate">Live{match.detail && ` · ${match.detail}`}</span>
+      </span>
+    );
+  return match.detail ? (
+    <span className="min-w-0 truncate text-gray-500">{match.detail}</span>
+  ) : null;
 }
 
 export function pickedCorrectly(match: Match) {
@@ -63,9 +87,13 @@ export function slotInfo(match: Match, i: number) {
     isActualWinner,
     isCorrectPick,
     isStruck: isMissedPick || isEliminated,
-    // Bold for the team that won: the real winner once there is one,
-    // otherwise the user's pick.
-    isLeading: match.actualWinner ? isActualWinner : isWinner,
+    // Bold for the team that won: the real winner once there is one, the
+    // team ahead while it's live, otherwise the user's pick.
+    isLeading: match.actualWinner
+      ? isActualWinner
+      : match.status === "live"
+        ? (match.score[i] ?? 0) > (match.score[1 - i] ?? 0)
+        : isWinner,
     score: match.score[i],
     logoUrl,
   };
@@ -95,14 +123,12 @@ export const MatchCard = ({
       className={`pointer-events-auto shrink-0 flex flex-col justify-center bg-white rounded-lg shadow-md overflow-hidden ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
       style={{ width, height: cardH }}
     >
-      {match.actualWinner && (
+      {(match.actualWinner || match.detail) && (
         <div
           className={`flex shrink-0 items-center justify-between gap-1 px-3 leading-3 ${large ? "text-[10px]" : "text-[8px]"}`}
           style={{ height: cardH - rowH * 2 - 2 }}
         >
-          <span className="min-w-0 truncate text-gray-500">
-            Winner: {match.actualWinner.name}
-          </span>
+          <GameStatus match={match} />
         </div>
       )}
       {/* <div

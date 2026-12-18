@@ -64,6 +64,21 @@ export function allCfpMatches(state: CfpBracketState): Match[] {
   ];
 }
 
+// Where the playoff stands, for how often pages refresh its scores: a game
+// is being played, games are still to come, or every game is final (or
+// there are none).
+export type CfpPhase = "live" | "waiting" | "over";
+
+export function cfpPhase(games: { status: string }[]): CfpPhase {
+  if (games.some((game) => game.status === "live")) return "live";
+  return games.some((game) => game.status !== "final") ? "waiting" : "over";
+}
+
+// Whether the first game has kicked off, after which picks can't be reset.
+export function cfpPlayoffStarted(games: { status: string }[]) {
+  return games.some((game) => game.status !== "upcoming");
+}
+
 function mapCfpMatches(
   state: CfpBracketState,
   change: (match: Match) => Match,

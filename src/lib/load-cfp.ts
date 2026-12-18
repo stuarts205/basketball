@@ -97,7 +97,12 @@ export function buildCfpBracket(
         winner: null,
         actualWinner,
         score,
-        status: actualWinner ? "final" : "upcoming",
+        status: actualWinner
+          ? "final"
+          : game.status === "live"
+            ? "live"
+            : "upcoming",
+        detail: game.statusDetail ?? undefined,
       };
       return [game.gameId, match];
     }),

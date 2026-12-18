@@ -19,6 +19,7 @@ import {
   listCfpUserGroups,
 } from "@/lib/cfp-groups";
 import { loadBracketFromDatabase } from "@/lib/load-bracket";
+import { hasCfpPlayoffStarted } from "@/lib/cfp-live";
 import { loadCfpBracket } from "@/lib/load-cfp";
 import { SIDEBAR_COOKIE } from "@/lib/types";
 
@@ -51,6 +52,10 @@ export default async function HomeLayout({
     (await hasNamedCfpBracket(session.user.id, activeCfpGroup.id))
       ? await listCfpBrackets(session.user.id, activeCfpGroup.id)
       : [];
+  // Their picks can't be reset once the playoff has started.
+  const cfpStarted =
+    cfpBrackets.length > 0 &&
+    (await hasCfpPlayoffStarted().catch(() => false));
   const activeGroup = resolveActiveGroup(
     userGroups,
     cookieStore.get(ACTIVE_GROUP_COOKIE)?.value,
@@ -78,7 +83,7 @@ export default async function HomeLayout({
   return (
     <AdminMenuProvider tournament={tournament}>
     <CfpAdminMenuProvider playoff={playoff}>
-    <div className="flex min-h-screen bg-court">
+    <div className="flex min-h-screen bg-lobby">
       <AppSidebar
         userName={session.user.name || session.user.email}
         isSuperAdmin={session.user.isSuperAdmin}
@@ -92,6 +97,7 @@ export default async function HomeLayout({
         )}
         brackets={userBrackets}
         cfpBrackets={cfpBrackets}
+        cfpStarted={cfpStarted}
         initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
       />
       <main className="min-w-0 flex-1">{children}</main>

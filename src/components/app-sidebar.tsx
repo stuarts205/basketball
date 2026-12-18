@@ -77,6 +77,7 @@ export const AppSidebar = ({
   joinableCfpGroups,
   brackets,
   cfpBrackets,
+  cfpStarted,
   initialCollapsed,
 }: {
   userName: string;
@@ -92,6 +93,8 @@ export const AppSidebar = ({
   brackets: BracketSummary[];
   // The user's playoff brackets in the active playoff group.
   cfpBrackets: BracketSummary[];
+  // Whether the playoff has started, after which its picks can't be reset.
+  cfpStarted: boolean;
   // Whether the desktop sidebar starts collapsed, from SIDEBAR_COOKIE.
   initialCollapsed: boolean;
 }) => {
@@ -276,6 +279,7 @@ export const AppSidebar = ({
                 link={link}
                 href={href}
                 brackets={cfpBrackets}
+                resetLocked={cfpStarted}
                 activeNumber={active ? activeCfpBracketNumber : null}
                 onNavigate={() => setOpen(false)}
                 onAdd={() => {
@@ -466,6 +470,7 @@ function BracketLinks({
   link,
   href,
   brackets,
+  resetLocked = false,
   activeNumber,
   onNavigate,
   onAdd,
@@ -475,6 +480,8 @@ function BracketLinks({
   // The bracket page; ?b= picks a bracket on it.
   href: string;
   brackets: BracketSummary[];
+  // Picks can no longer be reset, once the games have started.
+  resetLocked?: boolean;
   // The bracket on screen, or null when not on this bracket page.
   activeNumber: number | null;
   onNavigate: () => void;
@@ -524,6 +531,7 @@ function BracketLinks({
                 </Link>
                 <BracketMenu
                   name={bracket.name}
+                  resetLocked={resetLocked}
                   onChoose={(action) => onChoose(action, bracket)}
                 />
               </li>
@@ -836,9 +844,11 @@ const UserMenu = ({
 // it. Each is confirmed in a popup before anything changes.
 function BracketMenu({
   name,
+  resetLocked,
   onChoose,
 }: {
   name: string;
+  resetLocked: boolean;
   onChoose: (action: "reset" | "delete") => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -887,7 +897,13 @@ function BracketMenu({
             type="button"
             role="menuitem"
             onClick={() => choose("reset")}
-            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left font-semibold text-white/90 hover:bg-white/10"
+            disabled={resetLocked}
+            title={
+              resetLocked
+                ? "Picks can't be reset once the playoff has started"
+                : undefined
+            }
+            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left font-semibold text-white/90 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
           >
             <ResetIcon />
             Reset picks

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { CfpAutoRefresh } from "@/components/cfp-auto-refresh";
 import { CfpBracket } from "@/components/cfp-bracket";
 import { PageHeader } from "@/components/page-header";
 import { auth } from "@/lib/auth";
+import { allCfpMatches, cfpPhase } from "@/lib/cfp-bracket";
 import { ACTIVE_CFP_GROUP_COOKIE } from "@/lib/cfp-groups";
+import { refreshCfpScores } from "@/lib/cfp-live";
 import {
   loadCfpLeaderboard,
   resolveCfpLeaderboardGroup,
@@ -41,6 +44,7 @@ export default async function CfpLeaderboardBracketPage({
   });
   if (!activeGroup) redirect("/cfp/leaderboard");
 
+  await refreshCfpScores();
   const entry = (await loadCfpLeaderboard(activeGroup.id)).find(
     (candidate) =>
       candidate.userId === userId &&
@@ -61,7 +65,7 @@ export default async function CfpLeaderboardBracketPage({
   )}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-court p-6 pt-16 lg:px-3 lg:pt-6">
+    <div className="flex min-h-screen flex-col bg-field p-6 pt-16 lg:px-3 lg:pt-6">
       <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">
         <Link
           href={backHref}
@@ -83,6 +87,7 @@ export default async function CfpLeaderboardBracketPage({
             readOnly
             scoreLabel="Score"
           />
+          <CfpAutoRefresh phase={cfpPhase(allCfpMatches(state))} />
         </div>
       </div>
     </div>

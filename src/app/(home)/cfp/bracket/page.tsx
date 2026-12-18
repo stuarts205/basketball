@@ -2,7 +2,12 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { parseBracketNumber } from "@/lib/brackets";
-import { allCfpMatches } from "@/lib/cfp-bracket";
+import {
+  allCfpMatches,
+  cfpPhase,
+  cfpPlayoffStarted,
+} from "@/lib/cfp-bracket";
+import { refreshCfpScores } from "@/lib/cfp-live";
 import {
   ACTIVE_CFP_GROUP_COOKIE,
   hasNamedCfpBracket,
@@ -12,6 +17,7 @@ import {
 } from "@/lib/cfp-groups";
 import { resolveActiveGroup } from "@/lib/groups";
 import { loadCfpBracket } from "@/lib/load-cfp";
+import { CfpAutoRefresh } from "@/components/cfp-auto-refresh";
 import { CfpBracket } from "@/components/cfp-bracket";
 import { CfpResetPicksButton } from "@/components/cfp-reset-picks-button";
 import { GroupPickerModal } from "@/components/group-picker-modal";
@@ -54,6 +60,7 @@ export default async function CfpBracketPage({
   const activeBracket =
     userBrackets.find((bracket) => bracket.number === requested) ??
     userBrackets[0];
+  await refreshCfpScores();
   const bracket = await loadCfpBracket(
     pickingGroup
       ? {
@@ -66,7 +73,7 @@ export default async function CfpBracketPage({
 
   if (!bracket) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-court p-6">
+      <div className="flex min-h-screen items-center justify-center bg-field p-6">
         <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-6 text-center shadow-sm">
           {isSuperAdmin ? (
             <>
@@ -109,7 +116,7 @@ export default async function CfpBracketPage({
         : "Join a playoff group to make your picks";
 
   return (
-    <div className="flex min-h-screen flex-col bg-court p-6 pt-16 lg:px-3 lg:pt-6">
+    <div className="flex min-h-screen flex-col bg-field p-6 pt-16 lg:px-3 lg:pt-6">
       <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">
         <PageHeader
           title={`${bracket.year} College Football Playoff`}
@@ -122,6 +129,7 @@ export default async function CfpBracketPage({
                 groupId={pickingGroup.id}
                 groupName={pickingGroup.name}
                 bracket={activeBracket}
+                disabled={cfpPlayoffStarted(allCfpMatches(bracket))}
               />
             )
           }
@@ -141,6 +149,7 @@ export default async function CfpBracketPage({
               readOnly={isSuperAdmin}
               scoreLabel={isSuperAdmin ? null : "Your score"}
             />
+            <CfpAutoRefresh phase={cfpPhase(allCfpMatches(bracket))} />
           </div>
         )}
       </div>

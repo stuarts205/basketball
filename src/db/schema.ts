@@ -79,22 +79,37 @@ export const games = pgTable("games", {
 });
 
 // College Football Playoff games, like games above but between cfp_teams
-// and without regions.
-export const cfpGames = pgTable("cfp_games", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  gameId: text("game_id").notNull().unique(),
-  year: integer("year").notNull(),
-  round: text("round").notNull(),
-  team1Id: uuid("team1_id").references(() => cfpTeams.id),
-  team2Id: uuid("team2_id").references(() => cfpTeams.id),
-  actualWinnerTeamId: uuid("actual_winner_team_id").references(
-    () => cfpTeams.id,
-  ),
-  // The final score, in the order of the teams that actually played the game
-  // (top then bottom in the bracket).
-  actualScore1: integer("actual_score1"),
-  actualScore2: integer("actual_score2"),
-});
+// and without regions. The live scoreboard keeps each game's status, score
+// and winner current while the playoff is played (see @/lib/cfp-live).
+export const cfpGames = pgTable(
+  "cfp_games",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    gameId: text("game_id").notNull().unique(),
+    year: integer("year").notNull(),
+    round: text("round").notNull(),
+    team1Id: uuid("team1_id").references(() => cfpTeams.id),
+    team2Id: uuid("team2_id").references(() => cfpTeams.id),
+    // Set only once the game is final, so picks score only then.
+    actualWinnerTeamId: uuid("actual_winner_team_id").references(
+      () => cfpTeams.id,
+    ),
+    // The score, running while the game is live, in the order of the teams
+    // that actually played the game (top then bottom in the bracket).
+    actualScore1: integer("actual_score1"),
+    actualScore2: integer("actual_score2"),
+    status: text("status").notNull().default("upcoming"),
+    // The scoreboard's short game state: the kickoff time, "Q3 4:12",
+    // "Halftime" or "Final/OT".
+    statusDetail: text("status_detail"),
+  },
+  (table) => [
+    check(
+      "cfp_games_status",
+      sql`${table.status} in ('upcoming', 'live', 'final')`,
+    ),
+  ],
+);
 
 export const groups = pgTable(
   "groups",

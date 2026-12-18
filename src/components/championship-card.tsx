@@ -1,7 +1,12 @@
 import { Match, Team } from "@/lib/types";
 import Image from "next/image";
 import React from "react";
-import { isFinished, pickedCorrectly, slotInfo } from "./match-card";
+import {
+  GameStatus,
+  isFinished,
+  pickedCorrectly,
+  slotInfo,
+} from "./match-card";
 
 // The title game, drawn larger than the other games: each team gets a panel
 // with a big logo, and the scores face each other in the middle. Clicking a
@@ -24,8 +29,8 @@ export const ChampionshipCard = ({
       <h2 className="text-2xl font-black uppercase tracking-tight text-gray-900">
         Championship Game
       </h2>
-      <p className="mb-3 h-4 text-xs font-bold text-gray-500">
-        {finished ? "Final" : ""}
+      <p className="mb-3 flex h-4 justify-center text-xs font-bold text-gray-500">
+        {match.actualWinner ? "Final" : <GameStatus match={match} />}
       </p>
       <div className="flex overflow-hidden rounded-lg border border-gray-200">
         {[0, 1].map((i) => (

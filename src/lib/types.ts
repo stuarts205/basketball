@@ -13,6 +13,9 @@ export type Match = {
   actualWinner?: Team | null;
   score: [number | null, number | null];
   status: "final" | "live" | "upcoming";
+  // The game's state from the live scoreboard, like "Q3 4:12" or a kickoff
+  // time; playoff games only.
+  detail?: string;
 };
 export type Round = { name: string; matches: Match[] };
 export type Region = { name: string; rounds: Round[] };
