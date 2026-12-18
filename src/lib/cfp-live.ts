@@ -13,8 +13,9 @@ import { ROUND_GAME_IDS, WINNER_GOES_TO } from "./cfp-results";
 
 // The whole postseason, named by the season's starting year.
 const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&seasontype=3&limit=300&dates=${CFP_YEAR - 1}`;
-// Pages sync at most this often; the admin can sync any time.
-const SYNC_INTERVAL_MS = 30_000;
+// Pages sync at most this often, a little under the live refresh interval so
+// every refresh gets fresh scores; the admin can sync any time.
+const SYNC_INTERVAL_MS = 10_000;
 
 export type ScoreboardEvent = {
   date: string;
@@ -190,7 +191,7 @@ export async function hasCfpPlayoffStarted(
 let lastSync = 0;
 let pending: Promise<void> | null = null;
 
-// Brings the playoff up to date from the scoreboard, at most once every 30
+// Brings the playoff up to date from the scoreboard, at most once every 10
 // seconds, for the CFP pages to call before reading it. A page arriving
 // while a sync runs waits for it. A failed sync is logged and the pages show
 // what was saved; once every game is final there's nothing left to sync.
