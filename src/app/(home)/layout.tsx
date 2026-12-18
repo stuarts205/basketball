@@ -18,7 +18,10 @@ import {
   listCfpGroups,
   listCfpUserGroups,
 } from "@/lib/cfp-groups";
-import { loadBracketFromDatabase } from "@/lib/load-bracket";
+import {
+  hasTournamentStarted,
+  loadBracketFromDatabase,
+} from "@/lib/load-bracket";
 import { hasCfpPlayoffStarted } from "@/lib/cfp-live";
 import { loadCfpBracket } from "@/lib/load-cfp";
 import { SIDEBAR_COOKIE } from "@/lib/types";
@@ -68,6 +71,10 @@ export default async function HomeLayout({
     (await hasNamedBracket(session.user.id, activeGroup.id))
       ? await listBrackets(session.user.id, activeGroup.id)
       : [];
+  // Their picks can't be reset once the tournament has started.
+  const tournamentStarted =
+    userBrackets.length > 0 &&
+    (await hasTournamentStarted().catch(() => false));
   const joinedIds = new Set(userGroups.map((group) => group.id));
   const joinableGroups = allGroups.filter((group) => !joinedIds.has(group.id));
   // The super admin's menu on every page needs the tournament, once it's set
@@ -98,6 +105,7 @@ export default async function HomeLayout({
         brackets={userBrackets}
         cfpBrackets={cfpBrackets}
         cfpStarted={cfpStarted}
+        tournamentStarted={tournamentStarted}
         initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
       />
       <main className="min-w-0 flex-1">{children}</main>

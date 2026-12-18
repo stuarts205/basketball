@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { games, picks, teams } from "@/db/schema";
 import {
@@ -74,6 +74,27 @@ export type PickOwner = {
   groupId: string;
   bracketNumber?: number;
 };
+
+// Whether the latest tournament has begun: any of its games has a result.
+// Picks can't be reset after that.
+export async function hasTournamentStarted(
+  database: Pick<typeof db, "select"> = db,
+): Promise<boolean> {
+  const [latestYear] = await database
+    .select({ year: games.year })
+    .from(games)
+    .orderBy(desc(games.year))
+    .limit(1);
+  if (!latestYear) return false;
+  const [decided] = await database
+    .select({ id: games.id })
+    .from(games)
+    .where(
+      and(eq(games.year, latestYear.year), isNotNull(games.actualWinnerTeamId)),
+    )
+    .limit(1);
+  return decided != null;
+}
 
 export async function loadBracketFromDatabase(
   owner?: PickOwner,

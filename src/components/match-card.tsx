@@ -12,6 +12,13 @@ import Image from "next/image";
 import React from "react";
 import { getTeamLogoUrl } from "@/lib/team-logos";
 
+// The point spread on a game that isn't over yet.
+export function GameSpread({ match }: { match: Match }) {
+  return match.spread && !match.actualWinner ? (
+    <span className="shrink-0 font-semibold text-gray-500">{match.spread}</span>
+  ) : null;
+}
+
 // A game that has started or has a result can't be picked any more.
 export function isFinished(match: Match) {
   return match.status !== "upcoming" || match.actualWinner != null;
@@ -123,12 +130,13 @@ export const MatchCard = ({
       className={`pointer-events-auto shrink-0 flex flex-col justify-center bg-white rounded-lg shadow-md overflow-hidden ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
       style={{ width, height: cardH }}
     >
-      {(match.actualWinner || match.detail) && (
+      {(match.actualWinner || match.detail || match.spread) && (
         <div
           className={`flex shrink-0 items-center justify-between gap-1 px-3 leading-3 ${large ? "text-xs" : "text-[8px]"}`}
           style={{ height: cardH - rowH * 2 - 2 }}
         >
           <GameStatus match={match} />
+          <GameSpread match={match} />
         </div>
       )}
       {/* <div

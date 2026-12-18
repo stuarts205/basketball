@@ -35,6 +35,7 @@ function seededGames(): Game[] {
       actualScore2: null,
       status: "upcoming",
       statusDetail: null,
+      spread: null,
     };
   });
 }
@@ -129,4 +130,23 @@ test("winners carry through every round in one sync, and simulated results are r
   assert.equal(games.get("cfp-r1-4")!.actualWinnerTeamId, null);
   assert.equal(games.get("cfp-r1-4")!.status, "upcoming");
   assert.equal(games.get("cfp-qf-4")!.team2Id, null);
+});
+
+test("a game shows the scoreboard's spread, and keeps it once the line comes off", () => {
+  const withLine = (scoreboardEvent: ScoreboardEvent, details: string) => {
+    scoreboardEvent.competitions[0].odds = [{ details }];
+    return scoreboardEvent;
+  };
+  const before = applyCfpScoreboard(seededGames(), scoreboardIdOf, [
+    withLine(event([12, 5], "pre", "12/19 - 12:00 PM EST"), "T5 -7.5"),
+  ]);
+  assert.equal(gameById(before).get("cfp-r1-1")!.spread, "T5 -7.5");
+  assert.equal(gameById(before).get("cfp-r1-2")!.spread, null);
+
+  const live = gameById(
+    applyCfpScoreboard(before, scoreboardIdOf, [
+      event([12, 5], "in", "Q1 9:30", [0, 7]),
+    ]),
+  );
+  assert.equal(live.get("cfp-r1-1")!.spread, "T5 -7.5");
 });

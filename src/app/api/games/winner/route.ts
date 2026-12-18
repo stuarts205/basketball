@@ -4,7 +4,11 @@ import { games, picks, teams, user } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { hasBracket, parseBracketNumber } from "@/lib/brackets";
 import { UUID_PATTERN, findUserGroup } from "@/lib/groups";
-import { bracketMatches, loadBracketFromDatabase } from "@/lib/load-bracket";
+import {
+  bracketMatches,
+  hasTournamentStarted,
+  loadBracketFromDatabase,
+} from "@/lib/load-bracket";
 import { OPENING_ROUND } from "@/lib/types";
 
 const notAMember = {
@@ -49,6 +53,11 @@ export async function DELETE(request: Request) {
       if (!(await findUserGroup(session.user.id, groupId, tx))) return notAMember;
       if (!(await hasBracket(session.user.id, groupId, bracketNumber, tx)))
         return noSuchBracket;
+      if (await hasTournamentStarted(tx))
+        return {
+          status: 409,
+          body: { error: "Picks can't be reset once the tournament has started" },
+        };
       const bracket = await loadBracketFromDatabase(owner, tx);
       const tournamentGames = await tx
         .select({ id: games.id })

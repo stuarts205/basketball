@@ -553,6 +553,14 @@ test("user picks stay isolated through completed-bracket edits and resets", asyn
           }));
           assert.equal(lateRequest.status, 409);
           assert.equal((await lateRequest.json()).error, "This game is already over");
+          // Nor reset their picks once the tournament has started.
+          const lateReset = await DELETE(new Request(
+            `http://localhost/api/games/winner?groupId=${mainGroup}`, { method: "DELETE" },
+          ));
+          assert.equal(lateReset.status, 409);
+          assert.equal(
+            (await lateReset.json()).error, "Picks can't be reset once the tournament has started",
+          );
           activeSession = { ...sessionFor("user-a"), user: { ...sessionFor("user-a").user, isSuperAdmin: true } };
           // A champion who never reached the final is not saved.
           const finalists = applyResults(anonymous.state, simulated).championship.actualTeams!;

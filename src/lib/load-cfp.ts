@@ -103,6 +103,7 @@ export function buildCfpBracket(
             ? "live"
             : "upcoming",
         detail: game.statusDetail ?? undefined,
+        spread: game.spread ?? undefined,
       };
       return [game.gameId, match];
     }),

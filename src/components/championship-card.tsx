@@ -3,6 +3,7 @@ import { Match, Team } from "@/lib/types";
 import Image from "next/image";
 import React from "react";
 import {
+  GameSpread,
   GameStatus,
   isFinished,
   pickedCorrectly,
@@ -53,7 +54,15 @@ export const ChampionshipCard = ({
       <p
         className={`mb-3 flex justify-center font-bold text-gray-500 ${large ? "h-5 text-sm" : "h-4 text-xs"}`}
       >
-        {match.actualWinner ? "Final" : <GameStatus match={match} />}
+        {match.actualWinner ? (
+          "Final"
+        ) : (
+          <span className="flex min-w-0 items-center gap-2">
+            <GameStatus match={match} />
+            {match.spread && <span aria-hidden>·</span>}
+            <GameSpread match={match} />
+          </span>
+        )}
       </p>
       <div className="relative flex overflow-hidden rounded-lg border border-gray-200">
         {[0, 1].map((i) => (

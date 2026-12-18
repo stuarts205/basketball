@@ -6,7 +6,7 @@ import { BracketConfirmModal } from "@/components/bracket-confirm-modal";
 import { ResetDataModal } from "@/components/reset-data-modal";
 import { authClient } from "@/lib/auth-client";
 import {
-  BasketballIcon,
+  LogoIcon,
   BracketIcon,
   CheckIcon,
   ChevronIcon,
@@ -47,6 +47,19 @@ const CFP_NAV_ITEMS = [
   { href: "/cfp/leaderboard", label: "Leaderboard", icon: TrophyIcon },
 ];
 
+// "My Bracket" reads "My Brackets" once the user has more than one there.
+function pluralizeMyBracket<T extends { href: string; label: string }>(
+  items: T[],
+  href: string,
+  count: number,
+): T[] {
+  return count > 1
+    ? items.map((item) =>
+        item.href === href ? { ...item, label: "My Brackets" } : item,
+      )
+    : items;
+}
+
 // Matches the page itself and pages nested under it, so "/bracket" isn't
 // active on "/bracket-results".
 function isActivePath(pathname: string, href: string) {
@@ -78,6 +91,7 @@ export const AppSidebar = ({
   brackets,
   cfpBrackets,
   cfpStarted,
+  tournamentStarted,
   initialCollapsed,
 }: {
   userName: string;
@@ -95,6 +109,8 @@ export const AppSidebar = ({
   cfpBrackets: BracketSummary[];
   // Whether the playoff has started, after which its picks can't be reset.
   cfpStarted: boolean;
+  // Whether the basketball tournament has started; likewise for its picks.
+  tournamentStarted: boolean;
   // Whether the desktop sidebar starts collapsed, from SIDEBAR_COOKIE.
   initialCollapsed: boolean;
 }) => {
@@ -140,7 +156,12 @@ export const AppSidebar = ({
     ? NAV_ITEMS.map((item) =>
         item.href === "/bracket" ? { ...item, label: "Bracket" } : item,
       )
-    : NAV_ITEMS;
+    : pluralizeMyBracket(NAV_ITEMS, "/bracket", brackets.length);
+  const cfpNavItems = pluralizeMyBracket(
+    CFP_NAV_ITEMS,
+    "/cfp/bracket",
+    cfpBrackets.length,
+  );
 
   function toggleCollapsed() {
     const next = !collapsed;
@@ -168,7 +189,7 @@ export const AppSidebar = ({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-sideline-900 text-white transition-[transform,width] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:w-14" : ""}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-zinc-900 text-white transition-[transform,width] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:w-14" : ""}`}
       >
         {collapsed && (
           <button
@@ -186,7 +207,7 @@ export const AppSidebar = ({
         <div
           className={`flex items-center gap-3 border-b border-white/15 py-5 pl-5 pr-3 ${hiddenWhenCollapsed}`}
         >
-          <BasketballIcon />
+          <LogoIcon />
           <span className="flex-1 text-2xl font-bold">{APP_NAME}</span>
           <button
             type="button"
@@ -218,7 +239,7 @@ export const AppSidebar = ({
                 href={href}
                 onClick={() => setOpen(false)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-1 items-center gap-3 rounded px-3 py-2 text-sm font-semibold ${active ? "bg-ball-500/20 text-ball-300 shadow-[inset_3px_0_0_var(--color-ball-500)]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+                className={`flex min-w-0 flex-1 items-center gap-3 rounded px-3 py-2 text-sm font-semibold ${active ? "bg-white/15 text-white shadow-[inset_3px_0_0_white]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
               >
                 <Icon />
                 {label}
@@ -232,6 +253,11 @@ export const AppSidebar = ({
                 link={link}
                 href={href}
                 brackets={brackets}
+                resetLocked={
+                  tournamentStarted
+                    ? "Picks can't be reset once the tournament has started"
+                    : undefined
+                }
                 activeNumber={active ? activeBracketNumber : null}
                 onNavigate={() => setOpen(false)}
                 onAdd={() => {
@@ -257,7 +283,7 @@ export const AppSidebar = ({
           >
             CFP Bracket
           </h2>
-          {CFP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          {cfpNavItems.map(({ href, label, icon: Icon }) => {
             const active = isActivePath(pathname, href);
             const link = (
               <Link
@@ -265,7 +291,7 @@ export const AppSidebar = ({
                 href={href}
                 onClick={() => setOpen(false)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-1 items-center gap-3 rounded px-3 py-2 text-sm font-semibold ${active ? "bg-ball-500/20 text-ball-300 shadow-[inset_3px_0_0_var(--color-ball-500)]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+                className={`flex min-w-0 flex-1 items-center gap-3 rounded px-3 py-2 text-sm font-semibold ${active ? "bg-white/15 text-white shadow-[inset_3px_0_0_white]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
               >
                 <Icon />
                 {label}
@@ -279,7 +305,11 @@ export const AppSidebar = ({
                 link={link}
                 href={href}
                 brackets={cfpBrackets}
-                resetLocked={cfpStarted}
+                resetLocked={
+                  cfpStarted
+                    ? "Picks can't be reset once the playoff has started"
+                    : undefined
+                }
                 activeNumber={active ? activeCfpBracketNumber : null}
                 onNavigate={() => setOpen(false)}
                 onAdd={() => {
@@ -307,7 +337,7 @@ export const AppSidebar = ({
                     aria-label={label.trim()}
                     title={label.trim()}
                     aria-current={active ? "page" : undefined}
-                    className={`rounded p-2 ${active ? "bg-ball-500/20 text-ball-300 shadow-[inset_3px_0_0_var(--color-ball-500)]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+                    className={`rounded p-2 ${active ? "bg-white/15 text-white shadow-[inset_3px_0_0_white]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
                   >
                     <Icon />
                   </Link>
@@ -322,7 +352,7 @@ export const AppSidebar = ({
                           aria-label={bracket.name}
                           title={bracket.name}
                           aria-current={current ? "page" : undefined}
-                          className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${current ? "bg-ball-500 text-white" : "bg-white/10 text-white/60 hover:bg-white/20 hover:text-white"}`}
+                          className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${current ? "bg-white text-zinc-900" : "bg-white/10 text-white/60 hover:bg-white/20 hover:text-white"}`}
                         >
                           {bracket.number}
                         </Link>
@@ -338,7 +368,7 @@ export const AppSidebar = ({
             aria-label="CFP Bracket"
             className="mt-3 hidden flex-col items-center gap-1 border-t border-white/15 pt-3 lg:flex"
           >
-            {CFP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            {cfpNavItems.map(({ href, label, icon: Icon }) => {
               const active = isActivePath(pathname, href);
               return (
                 <div key={href} className="flex flex-col items-center gap-1">
@@ -347,7 +377,7 @@ export const AppSidebar = ({
                     aria-label={`CFP ${label}`}
                     title={`CFP ${label}`}
                     aria-current={active ? "page" : undefined}
-                    className={`rounded p-2 ${active ? "bg-ball-500/20 text-ball-300 shadow-[inset_3px_0_0_var(--color-ball-500)]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+                    className={`rounded p-2 ${active ? "bg-white/15 text-white shadow-[inset_3px_0_0_white]" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
                   >
                     <Icon />
                   </Link>
@@ -362,7 +392,7 @@ export const AppSidebar = ({
                           aria-label={`CFP ${bracket.name}`}
                           title={`CFP ${bracket.name}`}
                           aria-current={current ? "page" : undefined}
-                          className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${current ? "bg-ball-500 text-white" : "bg-white/10 text-white/60 hover:bg-white/20 hover:text-white"}`}
+                          className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${current ? "bg-white text-zinc-900" : "bg-white/10 text-white/60 hover:bg-white/20 hover:text-white"}`}
                         >
                           {bracket.number}
                         </Link>
@@ -470,7 +500,7 @@ function BracketLinks({
   link,
   href,
   brackets,
-  resetLocked = false,
+  resetLocked,
   activeNumber,
   onNavigate,
   onAdd,
@@ -480,8 +510,8 @@ function BracketLinks({
   // The bracket page; ?b= picks a bracket on it.
   href: string;
   brackets: BracketSummary[];
-  // Picks can no longer be reset, once the games have started.
-  resetLocked?: boolean;
+  // Why picks can no longer be reset, once the games have started.
+  resetLocked?: string;
   // The bracket on screen, or null when not on this bracket page.
   activeNumber: number | null;
   onNavigate: () => void;
@@ -525,7 +555,7 @@ function BracketLinks({
                 >
                   <span
                     aria-hidden
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${current ? "bg-ball-500" : "bg-white/30"}`}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${current ? "bg-white" : "bg-white/30"}`}
                   />
                   <span className="min-w-0 truncate">{bracket.name}</span>
                 </Link>
@@ -734,7 +764,7 @@ const UserMenu = ({
       {open && (
         <div
           role="menu"
-          className={`absolute inset-x-0 bottom-full z-50 mb-2 rounded-lg border border-white/15 bg-sideline-800 p-1 shadow-lg ${compact ? "lg:inset-x-auto lg:bottom-0 lg:left-full lg:mb-0 lg:ml-3 lg:w-60" : ""}`}
+          className={`absolute inset-x-0 bottom-full z-50 mb-2 rounded-lg border border-white/15 bg-zinc-800 p-1 shadow-lg ${compact ? "lg:inset-x-auto lg:bottom-0 lg:left-full lg:mb-0 lg:ml-3 lg:w-60" : ""}`}
         >
           {/* Only the groups for the bracket being viewed. */}
           <GroupSection
@@ -764,7 +794,7 @@ const UserMenu = ({
                 setOpen(false);
                 onNavigate();
               }}
-              className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold ${settingsActive ? "bg-ball-500/20 text-ball-300 shadow-[inset_3px_0_0_var(--color-ball-500)]" : "text-white/90 hover:bg-white/10"}`}
+              className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold ${settingsActive ? "bg-white/15 text-white shadow-[inset_3px_0_0_white]" : "text-white/90 hover:bg-white/10"}`}
             >
               <SettingsIcon />
               Settings
@@ -821,7 +851,7 @@ const UserMenu = ({
         title={compact ? `${userName} · ${label}` : undefined}
         className={`flex w-full items-center gap-3 rounded-lg border border-white/15 bg-white/10 px-3 py-3 text-left hover:bg-white/15 ${compact ? "lg:justify-center lg:border-0 lg:bg-transparent lg:p-1 lg:hover:bg-white/10" : ""}`}
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ball-500 text-sm font-semibold">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-semibold">
           {initials(userName)}
         </span>
         <span className={`min-w-0 flex-1 ${compact ? "lg:hidden" : ""}`}>
@@ -848,7 +878,7 @@ function BracketMenu({
   onChoose,
 }: {
   name: string;
-  resetLocked: boolean;
+  resetLocked?: string;
   onChoose: (action: "reset" | "delete") => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -891,18 +921,14 @@ function BracketMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-1 w-44 rounded-lg border border-white/15 bg-sideline-800 p-1 text-sm shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1 w-44 rounded-lg border border-white/15 bg-zinc-800 p-1 text-sm shadow-lg"
         >
           <button
             type="button"
             role="menuitem"
             onClick={() => choose("reset")}
-            disabled={resetLocked}
-            title={
-              resetLocked
-                ? "Picks can't be reset once the playoff has started"
-                : undefined
-            }
+            disabled={resetLocked != null}
+            title={resetLocked}
             className="flex w-full items-center gap-2 rounded px-3 py-2 text-left font-semibold text-white/90 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
           >
             <ResetIcon />

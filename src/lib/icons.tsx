@@ -1,8 +1,11 @@
-export function BasketballIcon() {
+// The app's logo, the same tiny bracket as the favicon (src/app/icon.svg).
+export function LogoIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-8 w-8 text-ball-500" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden>
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="M2.5 12h19M12 2.5v19M5.3 5.3c3.2 3.2 3.2 10.2 0 13.4M18.7 5.3c-3.2 3.2-3.2 10.2 0 13.4" />
+    <svg viewBox="0 0 32 32" className="h-8 w-8 text-ball-500" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 5h8v7H3M3 20h8v7H3" />
+      <path d="M11 8.5h7v15h-7" />
+      <path d="M18 16h6" />
+      <circle cx="27" cy="16" r="3" fill="currentColor" stroke="none" />
     </svg>
   );
 }

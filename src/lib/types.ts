@@ -16,6 +16,8 @@ export type Match = {
   // The game's state from the live scoreboard, like "Q3 4:12" or a kickoff
   // time; playoff games only.
   detail?: string;
+  // The point spread, like "BYU -1.5"; playoff games only.
+  spread?: string;
 };
 export type Round = { name: string; matches: Match[] };
 export type Region = { name: string; rounds: Round[] };

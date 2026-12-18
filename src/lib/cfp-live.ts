@@ -6,8 +6,9 @@ import { CFP_YEAR } from "./cfp-import";
 import { ROUND_GAME_IDS, WINNER_GOES_TO } from "./cfp-results";
 
 // Real College Football Playoff scores from the live scoreboard, saved on
-// cfp_games as the games are played: each game's status, running score and,
-// once it's final, its winner, who moves on to their next game. Picks are
+// cfp_games as the games are played: each game's status, point spread,
+// running score and, once it's final, its winner, who moves on to their next
+// game. Picks are
 // scored against those winners, so standings update as each game ends.
 // Syncing replaces any simulated results.
 
@@ -21,6 +22,7 @@ export type ScoreboardEvent = {
   date: string;
   competitions: {
     notes?: { headline?: string }[];
+    odds?: { details?: string }[];
     status: {
       type: { state: string; completed: boolean; shortDetail: string };
     };
@@ -49,8 +51,9 @@ export async function fetchCfpScoreboard(): Promise<ScoreboardEvent[]> {
 // cfp_teams id's scoreboard team id. Games go in bracket order, so a final
 // game's winner is in their next game before that game is looked up. Each
 // game is found by its two teams; one whose teams aren't known yet, or that
-// isn't on the scoreboard, is upcoming with no score. Only a final game has a
-// winner, and only a winner moves on.
+// isn't on the scoreboard, is upcoming with no score or spread. Only a final
+// game has a winner, and only a winner moves on. A game keeps its spread once
+// the scoreboard stops listing the line.
 export function applyCfpScoreboard(
   games: Game[],
   scoreboardIdOf: Map<string, string>,
@@ -95,6 +98,7 @@ export function applyCfpScoreboard(
     const { state, completed, shortDetail } = event?.status.type ?? {};
     entry.status = completed ? "final" : state === "in" ? "live" : "upcoming";
     entry.statusDetail = shortDetail ?? null;
+    entry.spread = event ? (event.odds?.[0]?.details ?? entry.spread) : null;
     entry.actualScore1 = entry.status === "upcoming" ? null : scoreOf(0);
     entry.actualScore2 = entry.status === "upcoming" ? null : scoreOf(1);
     entry.actualWinnerTeamId = null;
@@ -130,6 +134,7 @@ const SYNCED_FIELDS = [
   "actualScore2",
   "status",
   "statusDetail",
+  "spread",
 ] as const;
 
 // Saves the scoreboard to the playoff's games, writing only games that
@@ -165,6 +170,7 @@ export async function syncCfpScores(
           actualScore2: entry.actualScore2,
           status: entry.status,
           statusDetail: entry.statusDetail,
+          spread: entry.spread,
         })
         .where(eq(cfpGames.id, entry.id));
     }

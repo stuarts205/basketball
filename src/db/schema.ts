@@ -102,6 +102,8 @@ export const cfpGames = pgTable(
     // The scoreboard's short game state: the kickoff time, "Q3 4:12",
     // "Halftime" or "Final/OT".
     statusDetail: text("status_detail"),
+    // The scoreboard's point spread, like "BYU -1.5", once the line is set.
+    spread: text("spread"),
   },
   (table) => [
     check(
