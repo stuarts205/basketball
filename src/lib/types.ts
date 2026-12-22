@@ -18,6 +18,12 @@ export type Match = {
   detail?: string;
   // The point spread, like "BYU -1.5"; playoff games only.
   spread?: string;
+  // The name of the team with the ball while the game is live; playoff
+  // games only.
+  possession?: string;
+  // The down, distance and spot while the game is live, like
+  // "3rd & 7 at OSU 35"; playoff games only.
+  downDistance?: string;
 };
 export type Round = { name: string; matches: Match[] };
 export type Region = { name: string; rounds: Round[] };

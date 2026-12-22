@@ -232,6 +232,8 @@ export async function importCfp(
         status: "upcoming",
         statusDetail: null,
         spread: null,
+        possessionTeamId: null,
+        downDistance: null,
       };
       await transaction
         .insert(cfpGames)

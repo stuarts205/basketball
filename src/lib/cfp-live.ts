@@ -24,13 +24,44 @@ export type ScoreboardEvent = {
     notes?: { headline?: string }[];
     odds?: { details?: string }[];
     status: {
-      type: { state: string; completed: boolean; shortDetail: string };
+      // The quarter (5 and up for overtimes) and the game clock, like "8:02".
+      period?: number;
+      displayClock?: string;
+      type: {
+        state: string;
+        completed: boolean;
+        shortDetail: string;
+        detail?: string;
+      };
     };
     competitors: {
       team: { id: string };
       score?: string;
       winner?: boolean;
+      homeAway?: "home" | "away";
+      // Points scored in each quarter, then any overtimes.
+      linescores?: { value?: number }[];
+      records?: { type?: string; summary?: string }[];
+      curatedRank?: { current?: number };
     }[];
+    // Shown on the game details page (see @/lib/cfp-game).
+    venue?: { fullName?: string };
+    attendance?: number;
+    broadcasts?: { names?: string[] }[];
+    // While live: the scoreboard id of the team with the ball, and the down,
+    // distance and spot, like "4th & 4 at DEL 41". The rest is shown on the
+    // game details page.
+    situation?: {
+      possession?: string;
+      downDistanceText?: string;
+      shortDownDistanceText?: string;
+      possessionText?: string;
+      isRedZone?: boolean;
+      homeTimeouts?: number;
+      awayTimeouts?: number;
+      lastPlay?: { text?: string; drive?: { description?: string } };
+    };
+    headlines?: { description?: string }[];
   }[];
 };
 
@@ -99,6 +130,16 @@ export function applyCfpScoreboard(
     entry.status = completed ? "final" : state === "in" ? "live" : "upcoming";
     entry.statusDetail = shortDetail ?? null;
     entry.spread = event ? (event.odds?.[0]?.details ?? entry.spread) : null;
+    const possession =
+      entry.status === "live" ? event?.situation?.possession : undefined;
+    entry.possessionTeamId =
+      possession && possession === ids[0]
+        ? entry.team1Id
+        : possession && possession === ids[1]
+          ? entry.team2Id
+          : null;
+    entry.downDistance =
+      (entry.status === "live" && event?.situation?.downDistanceText) || null;
     entry.actualScore1 = entry.status === "upcoming" ? null : scoreOf(0);
     entry.actualScore2 = entry.status === "upcoming" ? null : scoreOf(1);
     entry.actualWinnerTeamId = null;
@@ -135,6 +176,8 @@ const SYNCED_FIELDS = [
   "status",
   "statusDetail",
   "spread",
+  "possessionTeamId",
+  "downDistance",
 ] as const;
 
 // Saves the scoreboard to the playoff's games, writing only games that
@@ -171,6 +214,8 @@ export async function syncCfpScores(
           status: entry.status,
           statusDetail: entry.statusDetail,
           spread: entry.spread,
+          possessionTeamId: entry.possessionTeamId,
+          downDistance: entry.downDistance,
         })
         .where(eq(cfpGames.id, entry.id));
     }

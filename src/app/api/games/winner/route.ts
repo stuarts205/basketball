@@ -28,6 +28,12 @@ const noSuchBracket = {
   body: { error: "You don't have that bracket in this group" },
 } as const;
 
+// Brackets lock once the first game has a result.
+const tournamentLocked = {
+  status: 409,
+  body: { error: "Picks are locked now that the tournament has started" },
+} as const;
+
 export async function DELETE(request: Request) {
   try {
     const session = await auth.api.getSession({ headers: request.headers });
@@ -129,6 +135,7 @@ export async function PUT(request: Request) {
       if (!(await findUserGroup(session.user.id, groupId, tx))) return notAMember;
       if (!(await hasBracket(session.user.id, groupId, bracketNumber, tx)))
         return noSuchBracket;
+      if (await hasTournamentStarted(tx)) return tournamentLocked;
       const bracket = await loadBracketFromDatabase(owner, tx);
       const match = bracketMatches(bracket.state).find(
         (entry) => entry.id === gameId,

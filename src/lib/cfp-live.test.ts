@@ -36,6 +36,8 @@ function seededGames(): Game[] {
       status: "upcoming",
       statusDetail: null,
       spread: null,
+      possessionTeamId: null,
+      downDistance: null,
     };
   });
 }
@@ -149,4 +151,45 @@ test("a game shows the scoreboard's spread, and keeps it once the line comes off
     ]),
   );
   assert.equal(live.get("cfp-r1-1")!.spread, "T5 -7.5");
+});
+
+test("a live game shows which team has the ball, and clears it once over", () => {
+  const withBall = (scoreboardEvent: ScoreboardEvent, possession: string) => {
+    scoreboardEvent.competitions[0].situation = { possession };
+    return scoreboardEvent;
+  };
+  const live = gameById(
+    applyCfpScoreboard(seededGames(), scoreboardIdOf, [
+      withBall(event([12, 5], "in", "Q2 3:10", [7, 3]), "e12"),
+    ]),
+  );
+  assert.equal(live.get("cfp-r1-1")!.possessionTeamId, "t12");
+  assert.equal(live.get("cfp-r1-2")!.possessionTeamId, null);
+
+  const over = gameById(
+    applyCfpScoreboard([...live.values()], scoreboardIdOf, [
+      withBall(event([12, 5], "post", "Final", [17, 24]), "e5"),
+    ]),
+  );
+  assert.equal(over.get("cfp-r1-1")!.possessionTeamId, null);
+});
+
+test("a live game shows the down, distance and spot, and clears them once over", () => {
+  const withSituation = (scoreboardEvent: ScoreboardEvent, text: string) => {
+    scoreboardEvent.competitions[0].situation = { downDistanceText: text };
+    return scoreboardEvent;
+  };
+  const live = gameById(
+    applyCfpScoreboard(seededGames(), scoreboardIdOf, [
+      withSituation(event([12, 5], "in", "Q3 8:02", [10, 14]), "3rd & 7 at E5 35"),
+    ]),
+  );
+  assert.equal(live.get("cfp-r1-1")!.downDistance, "3rd & 7 at E5 35");
+
+  const over = gameById(
+    applyCfpScoreboard([...live.values()], scoreboardIdOf, [
+      withSituation(event([12, 5], "post", "Final", [17, 24]), "1st & 10 at E5 25"),
+    ]),
+  );
+  assert.equal(over.get("cfp-r1-1")!.downDistance, null);
 });

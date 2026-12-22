@@ -3,8 +3,11 @@ import { Match, Team } from "@/lib/types";
 import Image from "next/image";
 import React from "react";
 import {
+  CardLink,
   GameSpread,
   GameStatus,
+  PossessionDot,
+  hasBall,
   isFinished,
   pickedCorrectly,
   slotInfo,
@@ -30,6 +33,7 @@ export const ChampionshipCard = ({
   guess,
   onEditGuess,
   large = false,
+  href,
 }: {
   match: Match;
   onSelectTeam: (match: Match, team: Team) => void;
@@ -37,34 +41,42 @@ export const ChampionshipCard = ({
   guess?: ChampionshipGuess;
   onEditGuess?: () => void;
   large?: boolean;
+  // Makes the card a link, apart from its buttons; see MatchCard.
+  href?: string;
 }) => {
   const finished = isFinished(match);
   const showScoreLabel =
     guess != null || match.score.some((score) => score != null);
   return (
     <div
-      className={`pointer-events-auto rounded-xl bg-white px-4 pb-4 pt-3 text-center shadow-lg ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
+      className={`pointer-events-auto relative rounded-xl bg-white px-4 pb-4 pt-3 text-center shadow-lg ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
       style={{ width }}
     >
+      {href && <CardLink href={href} label="Game details" />}
       <h2
-        className={`${large ? "text-3xl" : "text-2xl"} font-black uppercase tracking-tight text-gray-900`}
+        className={`${large ? "text-3xl" : "text-2xl"} font-black uppercase tracking-tight text-gray-900 ${href ? "pointer-events-none relative" : ""}`}
       >
         Championship Game
       </h2>
       <p
-        className={`mb-3 flex justify-center font-bold text-gray-500 ${large ? "h-5 text-sm" : "h-4 text-xs"}`}
+        className={`mb-3 flex justify-center font-bold text-gray-500 ${large ? "h-5 text-sm" : "h-4 text-xs"} ${href ? "pointer-events-none relative" : ""}`}
       >
         {match.actualWinner ? (
           "Final"
         ) : (
           <span className="flex min-w-0 items-center gap-2">
             <GameStatus match={match} />
-            {match.spread && <span aria-hidden>·</span>}
+            {(match.spread ||
+              (match.status === "live" && match.downDistance)) && (
+              <span aria-hidden>·</span>
+            )}
             <GameSpread match={match} />
           </span>
         )}
       </p>
-      <div className="relative flex overflow-hidden rounded-lg border border-gray-200">
+      <div
+        className={`relative flex overflow-hidden rounded-lg border border-gray-200 ${href ? "pointer-events-none" : ""}`}
+      >
         {[0, 1].map((i) => (
           <TeamPanel
             key={i}
@@ -75,6 +87,7 @@ export const ChampionshipCard = ({
             guess={guess}
             showScoreLabel={showScoreLabel}
             large={large}
+            linked={href != null}
           />
         ))}
         {/* One label for both scores, centered between them. */}
@@ -90,7 +103,7 @@ export const ChampionshipCard = ({
         <button
           type="button"
           onClick={onEditGuess}
-          className={`mt-3 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-bold shadow-sm transition-colors ${large ? "text-sm" : "text-xs"} ${guess ? "border-2 border-ball-500 bg-white text-ball-600 hover:border-black hover:bg-black hover:text-white" : "bg-amber-100 text-amber-800 ring-1 ring-amber-300 hover:bg-amber-200"}`}
+          className={`relative mt-3 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-bold shadow-sm transition-colors ${large ? "text-sm" : "text-xs"} ${guess ? "border-2 border-ball-500 bg-white text-ball-600 hover:border-black hover:bg-black hover:text-white" : "bg-amber-100 text-amber-800 ring-1 ring-amber-300 hover:bg-amber-200"}`}
         >
           {guess && <PencilIcon />}
           {guess ? "Edit tie breaker score" : "Enter tie breaker score (required)"}
@@ -108,6 +121,7 @@ function TeamPanel({
   guess,
   showScoreLabel,
   large,
+  linked,
 }: {
   match: Match;
   index: number;
@@ -117,6 +131,8 @@ function TeamPanel({
   // The bar between the teams stops above the "Score" label when it shows.
   showScoreLabel: boolean;
   large: boolean;
+  // Whether the card is a link: only a team that can be picked takes clicks.
+  linked: boolean;
 }) {
   const {
     team,
@@ -190,6 +206,7 @@ function TeamPanel({
           team && !isWinner && !finished
             ? "cursor-pointer hover:bg-gray-100"
             : "cursor-default",
+          linked && team && !finished ? "pointer-events-auto cursor-pointer" : "",
         ].join(" ")}
       >
         {logoUrl ? (
@@ -236,6 +253,7 @@ function TeamPanel({
           </span>
         )}
       </button>
+      {hasBall(match, shownTeam) && <PossessionDot large />}
       {scoreEl}
     </div>
   );

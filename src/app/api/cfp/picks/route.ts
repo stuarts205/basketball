@@ -28,6 +28,12 @@ const notLoaded = {
   body: { error: "The playoff bracket has not been loaded" },
 } as const;
 
+// Brackets lock, picks and tiebreaker alike, once the first game kicks off.
+const playoffLocked = {
+  status: 409,
+  body: { error: "Picks are locked now that the playoff has started" },
+} as const;
+
 // The super admin runs the playoff and makes no picks.
 const adminCannotPick = () =>
   Response.json(
@@ -137,6 +143,7 @@ export async function PUT(request: Request) {
     const result = await db.transaction(async (tx) => {
       const refused = await checkOwner(tx, owner);
       if (refused) return refused;
+      if (await hasCfpPlayoffStarted(tx)) return playoffLocked;
       const bracket = await loadCfpBracket(owner, tx);
       if (!bracket) return notLoaded;
       const match = allCfpMatches(bracket).find((entry) => entry.id === gameId);
@@ -271,6 +278,7 @@ export async function PATCH(request: Request) {
     const result = await db.transaction(async (tx) => {
       const refused = await checkOwner(tx, owner);
       if (refused) return refused;
+      if (await hasCfpPlayoffStarted(tx)) return playoffLocked;
       const [championship] = await tx
         .select({ id: cfpGames.id, status: cfpGames.status })
         .from(cfpGames)

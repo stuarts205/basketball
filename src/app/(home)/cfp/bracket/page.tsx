@@ -5,6 +5,7 @@ import { parseBracketNumber } from "@/lib/brackets";
 import {
   allCfpMatches,
   cfpPhase,
+  cfpPlayoffStarted,
   cfpSeason,
 } from "@/lib/cfp-bracket";
 import { refreshCfpScores } from "@/lib/cfp-live";
@@ -135,6 +136,7 @@ export default async function CfpBracketPage({
               groupId={pickingGroup?.id ?? null}
               bracketNumber={activeBracket?.number ?? 1}
               readOnly={isSuperAdmin}
+              locked={cfpPlayoffStarted(allCfpMatches(bracket))}
               scoreLabel={isSuperAdmin ? null : "Your score"}
             />
             <CfpAutoRefresh phase={cfpPhase(allCfpMatches(bracket))} />

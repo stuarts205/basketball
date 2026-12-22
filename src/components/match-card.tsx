@@ -9,11 +9,19 @@ import {
   Team,
 } from "@/lib/types";
 import Image from "next/image";
+import Link from "next/link";
 import React from "react";
 import { getTeamLogoUrl } from "@/lib/team-logos";
 
-// The point spread on a game that isn't over yet.
+// The point spread on a game that isn't over yet, or while it's live the
+// down, distance and spot when known.
 export function GameSpread({ match }: { match: Match }) {
+  if (match.status === "live" && match.downDistance)
+    return (
+      <span className="shrink-0 font-bold text-gray-700">
+        {match.downDistance}
+      </span>
+    );
   return match.spread && !match.actualWinner ? (
     <span className="shrink-0 font-semibold text-gray-500">{match.spread}</span>
   ) : null;
@@ -40,12 +48,43 @@ export function GameStatus({ match }: { match: Match }) {
           aria-hidden
           className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-red-600"
         />
-        <span className="truncate">Live{match.detail && ` · ${match.detail}`}</span>
+        {/* The pulsing dot says it's live, leaving room for the clock. */}
+        <span className="truncate">{match.detail || "Live"}</span>
       </span>
     );
   return match.detail ? (
     <span className="min-w-0 truncate text-gray-500">{match.detail}</span>
   ) : null;
+}
+
+// Whether `team` has the ball in a live game.
+export function hasBall(match: Match, team: Team | null | undefined) {
+  return (
+    match.status === "live" &&
+    match.possession != null &&
+    team?.name === match.possession
+  );
+}
+
+// A little brown football, laces and all, by the team with the ball.
+export function PossessionDot({ large = false }: { large?: boolean }) {
+  return (
+    <svg
+      role="img"
+      aria-label="Has the ball"
+      viewBox="0 0 24 14"
+      className={`shrink-0 text-amber-800 ${large ? "h-3 w-5" : "h-2 w-3"}`}
+    >
+      <title>Has the ball</title>
+      <path d="M1 7 Q12 -4.5 23 7 Q12 18.5 1 7 Z" fill="currentColor" />
+      <path
+        d="M8 7 H16 M9.5 5.5 V8.5 M11.5 5.5 V8.5 M13.5 5.5 V8.5 M15 5.8 V8.2"
+        stroke="white"
+        strokeWidth={1.2}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 export function pickedCorrectly(match: Match) {
@@ -106,18 +145,34 @@ export function slotInfo(match: Match, i: number) {
   };
 }
 
+// A link covering a game card, under its team buttons: clicking anywhere on
+// the card but a team that can be picked opens `href`.
+export function CardLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className="absolute inset-0 cursor-pointer rounded-[inherit] hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-ball-500"
+    />
+  );
+}
+
 // The playoff bracket uses the large size; the basketball bracket the
-// default one.
+// default one. With `href` the whole card is a link, apart from the teams
+// that can still be picked.
 export const MatchCard = ({
   match,
   onSelectTeam,
   size = "default",
   width = size === "large" ? LARGE_CARD_W : CARD_W,
+  href,
 }: {
   match: Match;
   onSelectTeam: (match: Match, team: Team) => void;
   size?: "default" | "large";
   width?: number | string;
+  href?: string;
 }) => {
   const finished = isFinished(match);
   const large = size === "large";
@@ -127,12 +182,13 @@ export const MatchCard = ({
   const logoSize = large ? 26 : 16;
   return (
     <div
-      className={`pointer-events-auto shrink-0 flex flex-col justify-center bg-white rounded-lg shadow-md overflow-hidden ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
+      className={`pointer-events-auto shrink-0 flex flex-col justify-center bg-white rounded-lg shadow-md overflow-hidden ${href ? "relative" : ""} ${pickedCorrectly(match) ? "ring-2 ring-green-600" : ""}`}
       style={{ width, height: cardH }}
     >
+      {href && <CardLink href={href} label="Game details" />}
       {(match.actualWinner || match.detail || match.spread) && (
         <div
-          className={`flex shrink-0 items-center justify-between gap-1 px-3 leading-3 ${large ? "text-xs" : "text-[8px]"}`}
+          className={`flex shrink-0 items-center justify-between gap-1 px-3 leading-3 ${href ? "pointer-events-none relative" : ""} ${large ? "text-xs" : "text-[8px]"}`}
           style={{ height: cardH - rowH * 2 - 2 }}
         >
           <GameStatus match={match} />
@@ -187,6 +243,11 @@ export const MatchCard = ({
                 ? "hover:bg-gray-50 cursor-pointer"
                 : "",
               !team || finished ? "cursor-default" : "",
+              // Above the card's link; a team that can't be picked lets
+              // clicks through to it.
+              href
+                ? `relative ${!team || finished ? "pointer-events-none" : "cursor-pointer"}`
+                : "",
             ].join(" ")}
           >
             <span
@@ -231,6 +292,7 @@ export const MatchCard = ({
                 </span>
               )
             )}
+            {hasBall(match, shownTeam) && <PossessionDot large={large} />}
             {score != null && (
               <span
                 className={`shrink-0 tabular-nums ${text} ${isLeading ? "font-bold text-gray-900" : "font-normal text-gray-400"}`}

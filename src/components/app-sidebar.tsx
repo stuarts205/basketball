@@ -93,6 +93,8 @@ export const AppSidebar = ({
   cfpStarted,
   tournamentStarted,
   initialCollapsed,
+  showBasketball,
+  showCfp,
 }: {
   userName: string;
   isSuperAdmin: boolean;
@@ -113,6 +115,9 @@ export const AppSidebar = ({
   tournamentStarted: boolean;
   // Whether the desktop sidebar starts collapsed, from SIDEBAR_COOKIE.
   initialCollapsed: boolean;
+  // Whether each sport's section shows, by the time of year.
+  showBasketball: boolean;
+  showCfp: boolean;
 }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -221,6 +226,7 @@ export const AppSidebar = ({
           </button>
         </div>
 
+        {showBasketball && (
         <nav
           aria-labelledby="cbb-nav-heading"
           className={`flex flex-col gap-1 border-b border-white/15 px-3 py-4 ${hiddenWhenCollapsed}`}
@@ -253,9 +259,9 @@ export const AppSidebar = ({
                 link={link}
                 href={href}
                 brackets={brackets}
-                resetLocked={
+                locked={
                   tournamentStarted
-                    ? "Picks can't be reset once the tournament has started"
+                    ? "Brackets are locked now that the tournament has started"
                     : undefined
                 }
                 activeNumber={active ? activeBracketNumber : null}
@@ -272,7 +278,9 @@ export const AppSidebar = ({
             );
           })}
         </nav>
+        )}
 
+        {showCfp && (
         <nav
           aria-labelledby="cfp-nav-heading"
           className={`flex flex-col gap-1 border-b border-white/15 px-3 py-4 ${hiddenWhenCollapsed}`}
@@ -305,9 +313,9 @@ export const AppSidebar = ({
                 link={link}
                 href={href}
                 brackets={cfpBrackets}
-                resetLocked={
+                locked={
                   cfpStarted
-                    ? "Picks can't be reset once the playoff has started"
+                    ? "Brackets are locked now that the playoff has started"
                     : undefined
                 }
                 activeNumber={active ? activeCfpBracketNumber : null}
@@ -324,9 +332,10 @@ export const AppSidebar = ({
             );
           })}
         </nav>
+        )}
 
         {/* Collapsed on desktop: just the icons, with names on hover. */}
-        {collapsed && (
+        {collapsed && showBasketball && (
           <nav className="mt-3 hidden flex-col items-center gap-1 border-t border-white/15 pt-3 lg:flex">
             {navItems.map(({ href, label, icon: Icon }) => {
               const active = isActivePath(pathname, href);
@@ -363,7 +372,7 @@ export const AppSidebar = ({
             })}
           </nav>
         )}
-        {collapsed && (
+        {collapsed && showCfp && (
           <nav
             aria-label="CFP Bracket"
             className="mt-3 hidden flex-col items-center gap-1 border-t border-white/15 pt-3 lg:flex"
@@ -500,7 +509,7 @@ function BracketLinks({
   link,
   href,
   brackets,
-  resetLocked,
+  locked,
   activeNumber,
   onNavigate,
   onAdd,
@@ -510,8 +519,9 @@ function BracketLinks({
   // The bracket page; ?b= picks a bracket on it.
   href: string;
   brackets: BracketSummary[];
-  // Why picks can no longer be reset, once the games have started.
-  resetLocked?: string;
+  // Why the brackets can no longer be changed, once the games have started:
+  // no new brackets and no resets.
+  locked?: string;
   // The bracket on screen, or null when not on this bracket page.
   activeNumber: number | null;
   onNavigate: () => void;
@@ -526,12 +536,13 @@ function BracketLinks({
         <button
           type="button"
           onClick={onAdd}
-          disabled={full}
+          disabled={full || locked != null}
           aria-label="Add a bracket"
           title={
-            full
+            locked ??
+            (full
               ? `You can fill out up to ${MAX_BRACKETS} brackets per group`
-              : "Add a bracket"
+              : "Add a bracket")
           }
           className="shrink-0 rounded p-2 text-white/75 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
         >
@@ -561,7 +572,7 @@ function BracketLinks({
                 </Link>
                 <BracketMenu
                   name={bracket.name}
-                  resetLocked={resetLocked}
+                  resetLocked={locked}
                   onChoose={(action) => onChoose(action, bracket)}
                 />
               </li>

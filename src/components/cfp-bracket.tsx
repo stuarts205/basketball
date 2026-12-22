@@ -1,7 +1,7 @@
 "use client";
 import { CfpBracketState, allCfpMatches } from "@/lib/cfp-bracket";
 import { scoreCfpBracket } from "@/lib/cfp-scoring";
-import { ScoreSummary } from "./full-bracket";
+import { LockedNotice, ScoreSummary } from "./full-bracket";
 import { Match, Team } from "@/lib/types";
 import React, { useRef, useState } from "react";
 import { CfpBracketView } from "./cfp-bracket-view";
@@ -14,6 +14,7 @@ export const CfpBracket = ({
   groupId,
   bracketNumber,
   readOnly = false,
+  locked = false,
   scoreLabel = "Your score",
 }: {
   initialState: CfpBracketState;
@@ -25,6 +26,8 @@ export const CfpBracket = ({
   // Shown but not picked: the super admin's, or someone else's opened from
   // the leaderboard.
   readOnly?: boolean;
+  // The playoff has started, so the user's own picks can't change.
+  locked?: boolean;
   // The heading of the score shown once games have results; null shows no
   // score, as for the super admin, who has no picks.
   scoreLabel?: string | null;
@@ -96,13 +99,14 @@ export const CfpBracket = ({
   // champion is picked, until the Championship starts. The super admin makes
   // no picks, so has no tiebreaker.
   const canEditGuess =
-    Boolean(scoreLabel && groupId && !readOnly && championshipMatchup(state)) &&
-    state.championship.status === "upcoming";
+    Boolean(
+      scoreLabel && groupId && !readOnly && !locked && championshipMatchup(state),
+    ) && state.championship.status === "upcoming";
 
   return (
     <div className="min-w-0">
       {score && scoreLabel && <ScoreSummary score={score} label={scoreLabel} />}
-      {askTiebreaker && groupId && !readOnly && (
+      {askTiebreaker && groupId && !readOnly && !locked && (
         <CfpTiebreakerModal
           state={state}
           groupId={groupId}
@@ -128,7 +132,12 @@ export const CfpBracket = ({
           {saveError}
         </p>
       )}
-      {readOnly ? (
+      {locked && !readOnly && (
+        <LockedNotice>
+          Your picks are locked now that the playoff has started
+        </LockedNotice>
+      )}
+      {readOnly || locked ? (
         <fieldset disabled className="min-w-0 [&_button]:pointer-events-none">
           <CfpBracketView
             state={state}

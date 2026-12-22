@@ -1,4 +1,5 @@
 "use client";
+import { seasonHome } from "@/lib/seasons";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
@@ -36,8 +37,8 @@ export const AuthForm = () => {
             (isSignUp ? "Could not create account" : "Could not sign in"),
         );
       }
-      // Everyone starts on the live bracket.
-      router.push("/live-bracket");
+      // Everyone starts on the live bracket of the sport in season.
+      router.push(seasonHome());
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");

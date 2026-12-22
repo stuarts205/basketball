@@ -104,6 +104,12 @@ export function buildCfpBracket(
             : "upcoming",
         detail: game.statusDetail ?? undefined,
         spread: game.spread ?? undefined,
+        possession:
+          game.status === "live"
+            ? team(game.possessionTeamId)?.name
+            : undefined,
+        downDistance:
+          game.status === "live" ? (game.downDistance ?? undefined) : undefined,
       };
       return [game.gameId, match];
     }),

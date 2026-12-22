@@ -90,6 +90,8 @@ export async function simulateCfpThrough(
           entry.actualScore1 = entry.actualScore2 = null;
           entry.status = "upcoming";
           entry.statusDetail = null;
+          entry.possessionTeamId = null;
+          entry.downDistance = null;
           continue;
         }
         // Keep a saved result whose winner is still in this game.
@@ -109,6 +111,8 @@ export async function simulateCfpThrough(
         }
         entry.status = "final";
         entry.statusDetail = "Final";
+        entry.possessionTeamId = null;
+        entry.downDistance = null;
         decided++;
         const next = WINNER_GOES_TO[gameId];
         if (next) game(next.gameId)[next.slot] = entry.actualWinnerTeamId;
@@ -126,6 +130,8 @@ export async function simulateCfpThrough(
           actualScore2: entry.actualScore2,
           status: entry.status,
           statusDetail: entry.statusDetail,
+          possessionTeamId: entry.possessionTeamId,
+          downDistance: entry.downDistance,
         })
         .where(eq(cfpGames.id, entry.id));
     }

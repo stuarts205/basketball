@@ -12,6 +12,7 @@ import {
   percentWon,
   scoreBracket,
 } from "@/lib/scoring";
+import { LockIcon } from "@/lib/icons";
 import { BracketView } from "./bracket-view";
 import { PageHeader } from "./page-header";
 
@@ -21,6 +22,7 @@ export const FullBracket = ({
   bracketNumber,
   isSuperAdmin,
   readOnly = false,
+  locked = false,
   title,
   subtitle,
   savedResults,
@@ -35,6 +37,8 @@ export const FullBracket = ({
   isSuperAdmin: boolean;
   // Someone else's bracket, opened from the leaderboard: shown but not picked.
   readOnly?: boolean;
+  // The tournament has started, so the user's own picks can't change.
+  locked?: boolean;
   // The page's title row, drawn here so the bracket's buttons share it.
   title: React.ReactNode;
   subtitle?: React.ReactNode;
@@ -123,12 +127,17 @@ export const FullBracket = ({
       {score && (
         <ScoreSummary score={score} label={readOnly ? "Score" : "Your score"} />
       )}
+      {locked && !isSuperAdmin && !readOnly && (
+        <LockedNotice>
+          Your picks are locked now that the tournament has started
+        </LockedNotice>
+      )}
       {saveError && (
         <p role="alert" className="mb-4 text-sm text-red-700">
           {saveError}
         </p>
       )}
-      {isSuperAdmin || readOnly ? (
+      {isSuperAdmin || readOnly || locked ? (
         // Nothing to pick: the bracket is for viewing results.
         <fieldset disabled className="min-w-0 [&_button]:pointer-events-none">
           <BracketView state={shown} onSelectTeam={() => {}} />
@@ -193,5 +202,19 @@ export function ScoreSummary({
         ))}
       </dl>
     </section>
+  );
+}
+
+// Says the bracket can't be changed any more, once the first game is on;
+// also shown on the playoff bracket.
+export function LockedNotice({ children }: { children: React.ReactNode }) {
+  return (
+    <p
+      role="status"
+      className="mb-4 inline-flex items-center gap-2 self-start rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-md"
+    >
+      <LockIcon />
+      {children}
+    </p>
   );
 }

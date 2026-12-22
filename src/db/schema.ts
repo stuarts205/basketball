@@ -104,6 +104,13 @@ export const cfpGames = pgTable(
     statusDetail: text("status_detail"),
     // The scoreboard's point spread, like "BYU -1.5", once the line is set.
     spread: text("spread"),
+    // The team with the ball while the game is live; null otherwise.
+    possessionTeamId: uuid("possession_team_id").references(
+      () => cfpTeams.id,
+    ),
+    // The down, distance and ball's spot while the game is live, like
+    // "3rd & 7 at OSU 35"; null otherwise.
+    downDistance: text("down_distance"),
   },
   (table) => [
     check(

@@ -131,6 +131,8 @@ export default async function BracketPage({
             groupId={isSuperAdmin ? null : (activeGroup?.id ?? null)}
             bracketNumber={activeBracket?.number ?? 1}
             isSuperAdmin={isSuperAdmin}
+            // Picks lock once the first game has a result.
+            locked={Object.keys(results).length > 0}
             title={title}
             subtitle={subtitle}
             savedResults={results}

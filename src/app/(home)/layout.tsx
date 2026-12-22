@@ -25,14 +25,28 @@ import {
 import { hasCfpPlayoffStarted } from "@/lib/cfp-live";
 import { loadCfpBracket } from "@/lib/load-cfp";
 import { SIDEBAR_COOKIE } from "@/lib/types";
+import {
+  PATHNAME_HEADER,
+  activeSeasons,
+  isOffSeason,
+  pageSport,
+  seasonHome,
+} from "@/lib/seasons";
 
 export default async function HomeLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) redirect("/");
+  // A page of the sport out of season goes to the one in season. The super
+  // admin can still open both, to set up and run each sport.
+  const seasons = activeSeasons();
+  const sport = pageSport(requestHeaders.get(PATHNAME_HEADER) ?? "");
+  if (sport && !session.user.isSuperAdmin && isOffSeason(sport, seasons))
+    redirect(seasonHome(seasons));
 
   const [userGroups, allGroups, cfpUserGroups, allCfpGroups, cookieStore] =
     await Promise.all([
@@ -55,9 +69,11 @@ export default async function HomeLayout({
     (await hasNamedCfpBracket(session.user.id, activeCfpGroup.id))
       ? await listCfpBrackets(session.user.id, activeCfpGroup.id)
       : [];
-  // Their picks can't be reset once the playoff has started.
+  // Brackets lock once the playoff has started: no picks, resets or new
+  // brackets.
   const cfpStarted =
-    cfpBrackets.length > 0 &&
+    activeCfpGroup !== null &&
+    !session.user.isSuperAdmin &&
     (await hasCfpPlayoffStarted().catch(() => false));
   const activeGroup = resolveActiveGroup(
     userGroups,
@@ -71,9 +87,10 @@ export default async function HomeLayout({
     (await hasNamedBracket(session.user.id, activeGroup.id))
       ? await listBrackets(session.user.id, activeGroup.id)
       : [];
-  // Their picks can't be reset once the tournament has started.
+  // Likewise once the tournament has started.
   const tournamentStarted =
-    userBrackets.length > 0 &&
+    activeGroup !== null &&
+    !session.user.isSuperAdmin &&
     (await hasTournamentStarted().catch(() => false));
   const joinedIds = new Set(userGroups.map((group) => group.id));
   const joinableGroups = allGroups.filter((group) => !joinedIds.has(group.id));
@@ -86,7 +103,6 @@ export default async function HomeLayout({
   const playoff = session.user.isSuperAdmin
     ? await loadCfpBracket().catch(() => null)
     : null;
-
   return (
     <AdminMenuProvider tournament={tournament}>
     <CfpAdminMenuProvider playoff={playoff}>
@@ -107,6 +123,8 @@ export default async function HomeLayout({
         cfpStarted={cfpStarted}
         tournamentStarted={tournamentStarted}
         initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
+        showBasketball={seasons.basketball}
+        showCfp={seasons.cfp}
       />
       <main className="min-w-0 flex-1">{children}</main>
     </div>

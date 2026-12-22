@@ -73,6 +73,13 @@ function measureWidths(names: string[]) {
 
 type SelectTeam = (match: Match, team: Team) => void;
 
+// A game card opens that game's details page once the game is on the
+// scoreboard: it has a kickoff time, has started or is over.
+const gameHref = (match: Match) =>
+  match.detail || match.status !== "upcoming" || match.actualWinner
+    ? `/cfp/game/${match.id}`
+    : undefined;
+
 // `onEditGuess` lets the user enter or change their tiebreaker from the
 // title game.
 export const CfpBracketView = ({
@@ -126,7 +133,25 @@ function RoundLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Phones: one round after another, each a grid of games.
+// Phone layout, in pixels: every round in one bracket running left to right,
+// First Round through the title game, scrolled sideways.
+const M_GAP = 24;
+const M_COLUMN = MIN_CARD_W + M_GAP;
+// Distance between one Quarterfinal and the next.
+const M_QUARTER_H = CARD_H + 24;
+const mQfTop = (index: number) => QF_TOP + index * M_QUARTER_H;
+// A First Round game sits level with the Quarterfinal slot it feeds.
+const mR1Top = (index: number) => mQfTop(index) + TOP_SLOT - CARD_H / 2;
+// Each Semifinal sits midway between the two Quarterfinals feeding it.
+const mSfCenter = (index: number) =>
+  (mQfTop(2 * index) + mQfTop(2 * index + 1) + CARD_H) / 2;
+const M_TITLE_CENTER = (mSfCenter(0) + mSfCenter(1)) / 2;
+const M_TITLE_LEFT = 3 * M_COLUMN;
+const M_WIDTH = M_TITLE_LEFT + MIN_CHAMP_W;
+const M_HEIGHT = mQfTop(3) + CARD_H + 24;
+const M_ROUND_LABELS = [...ROUND_LABELS, "Championship"];
+
+// Phones: the whole bracket left to right, scrolled sideways.
 function MobileBracket({
   state,
   onSelectTeam,
@@ -136,53 +161,139 @@ function MobileBracket({
   onSelectTeam: SelectTeam;
   onEditGuess?: () => void;
 }) {
-  const rounds = [
-    {
-      name: "First Round",
-      matches: state.quarters.map((quarter) => quarter.firstRound),
-    },
-    {
-      name: "Quarterfinals",
-      matches: state.quarters.map((quarter) => quarter.quarterfinal),
-    },
-    { name: "Semifinals", matches: state.semifinals },
-  ];
+  const titleRef = useRef<HTMLDivElement>(null);
+  const underTitleRef = useRef<HTMLDivElement>(null);
+  // How far the title game and the champion under it reach down, which can
+  // grow the bracket.
+  const [titleBottom, setTitleBottom] = useState(0);
+  const champion = state.championship.winner;
+  const hasChampion = champion != null;
+
+  useLayoutEffect(() => {
+    const title = titleRef.current;
+    const under = underTitleRef.current;
+    if (!title) return;
+    const update = () =>
+      setTitleBottom(
+        M_TITLE_CENTER +
+          title.offsetHeight / 2 +
+          (under ? UNDER_TITLE_GAP + under.offsetHeight : 0),
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(title);
+    if (under) observer.observe(under);
+    return () => observer.disconnect();
+  }, [hasChampion]);
+
+  const height = Math.max(M_HEIGHT, titleBottom + UNDER_TITLE_GAP);
+  const columnX = (column: number) => column * M_COLUMN;
+  const outX = (column: number) => columnX(column) + MIN_CARD_W;
+  const lines: string[] = [];
+  const placed: { match: Match; left: number; top: number }[] = [];
+  state.quarters.forEach((quarter, index) => {
+    placed.push(
+      { match: quarter.firstRound, left: columnX(0), top: mR1Top(index) },
+      { match: quarter.quarterfinal, left: columnX(1), top: mQfTop(index) },
+    );
+    // First Round winner straight across into the Quarterfinal's top slot.
+    const slotY = mQfTop(index) + TOP_SLOT;
+    lines.push(`M ${outX(0)} ${slotY} H ${columnX(1)}`);
+    // Quarterfinal winner into its slot in the Semifinal.
+    const semi = Math.floor(index / 2);
+    const fromY = mQfTop(index) + CARD_H / 2;
+    const toY =
+      mSfCenter(semi) - CARD_H / 2 + (index % 2 === 0 ? TOP_SLOT : BOTTOM_SLOT);
+    const midX = outX(1) + M_GAP / 2;
+    lines.push(`M ${outX(1)} ${fromY} H ${midX} V ${toY} H ${columnX(2)}`);
+  });
+  state.semifinals.forEach((match, index) => {
+    placed.push({
+      match,
+      left: columnX(2),
+      top: mSfCenter(index) - CARD_H / 2,
+    });
+    // Semifinal winner into the title game.
+    const midX = outX(2) + M_GAP / 2;
+    lines.push(
+      `M ${outX(2)} ${mSfCenter(index)} H ${midX} V ${M_TITLE_CENTER} H ${M_TITLE_LEFT}`,
+    );
+  });
+
   return (
-    <div className="flex flex-col gap-8 lg:hidden">
-      {rounds.map((round) => (
-        <section key={round.name} aria-label={round.name}>
-          <h2 className="mb-3">
-            <RoundLabel>{round.name}</RoundLabel>
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {round.matches.map((match) => (
-              <MatchCard
-                key={match.id}
-                match={match}
-                onSelectTeam={onSelectTeam}
-                size="large"
-                width="100%"
-              />
-            ))}
+    <div className="overflow-x-auto lg:hidden">
+      <div className="relative" style={{ width: M_WIDTH, height }}>
+        {M_ROUND_LABELS.map((label, column) => (
+          <div
+            key={label}
+            className="absolute top-0 text-center"
+            style={{
+              left: columnX(column),
+              width: column === 3 ? MIN_CHAMP_W : MIN_CARD_W,
+            }}
+          >
+            <RoundLabel>{label}</RoundLabel>
           </div>
-        </section>
-      ))}
-      <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6">
-        <ChampionshipCard
-          match={state.championship}
-          onSelectTeam={onSelectTeam}
-          width="100%"
-          guess={championshipGuess(state)}
-          onEditGuess={onEditGuess}
-          large
-        />
-        {state.championship.winner && (
-          <ChampionCard
-            team={state.championship.winner}
-            width="100%"
+        ))}
+        <svg
+          className={`pointer-events-none absolute inset-0 overflow-visible ${BRACKET_LINE_CLASS}`}
+          width={M_WIDTH}
+          height={height}
+          aria-hidden="true"
+        >
+          {lines.map((d) => (
+            <path
+              key={d}
+              d={d}
+              fill="none"
+              stroke={BRACKET_LINE_COLOR}
+              strokeWidth={1.75}
+              strokeLinejoin="round"
+            />
+          ))}
+        </svg>
+        {placed.map(({ match, left, top }) => (
+          <div key={match.id} className="absolute" style={{ left, top }}>
+            <MatchCard
+              match={match}
+              onSelectTeam={onSelectTeam}
+              href={gameHref(match)}
+              size="large"
+              width={MIN_CARD_W}
+            />
+          </div>
+        ))}
+        {/* The title game is centered between the Semifinals, with the
+            champion just below it. */}
+        <div
+          ref={titleRef}
+          className="absolute"
+          style={{
+            left: M_TITLE_LEFT,
+            top: M_TITLE_CENTER,
+            width: MIN_CHAMP_W,
+            transform: "translateY(-50%)",
+          }}
+        >
+          <ChampionshipCard
+            match={state.championship}
+            onSelectTeam={onSelectTeam}
+            href={gameHref(state.championship)}
+            width={MIN_CHAMP_W}
+            guess={championshipGuess(state)}
+            onEditGuess={onEditGuess}
             large
           />
-        )}
+          {champion && (
+            <div
+              ref={underTitleRef}
+              className="absolute left-0 top-full flex w-full justify-center"
+              style={{ marginTop: UNDER_TITLE_GAP }}
+            >
+              <ChampionCard team={champion} large />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -362,6 +473,7 @@ function DesktopBracket({
             <MatchCard
               match={match}
               onSelectTeam={onSelectTeam}
+              href={gameHref(match)}
               size="large"
               width={CARD_W}
             />
@@ -382,6 +494,7 @@ function DesktopBracket({
           <ChampionshipCard
             match={state.championship}
             onSelectTeam={onSelectTeam}
+            href={gameHref(state.championship)}
             width={CHAMP_W}
             guess={championshipGuess(state)}
             onEditGuess={onEditGuess}
