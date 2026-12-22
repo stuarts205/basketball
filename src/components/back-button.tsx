@@ -1,10 +1,12 @@
 "use client";
+import { BracketIcon, ChevronLeftIcon } from "@/lib/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React from "react";
 
-// Returns to the page this one was opened from, or to `fallbackHref` when it
-// was opened directly.
+// Returns to the bracket this page was opened from, or to `fallbackHref`
+// when it was opened directly. Drawn as a chevron and the bracket icon;
+// `label` names it for screen readers and on hover.
 export function BackButton({
   fallbackHref,
   label,
@@ -22,10 +24,12 @@ export function BackButton({
           router.back();
         }
       }}
-      className="mb-4 inline-flex items-center gap-1.5 self-start rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+      aria-label={label}
+      title={label}
+      className="mb-4 inline-flex items-center gap-1 self-start rounded-md bg-transparent px-3 py-2.5 text-white hover:bg-white/10"
     >
-      <span aria-hidden>&larr;</span>
-      {label}
+      <ChevronLeftIcon />
+      <BracketIcon />
     </Link>
   );
 }

@@ -1,5 +1,9 @@
 import Image from "next/image";
-import { CfpGameDetails, CfpGameSituation } from "@/lib/cfp-game";
+import {
+  CfpGameDetails,
+  CfpGamePlay,
+  CfpGameSituation,
+} from "@/lib/cfp-game";
 import { getTeamLogoUrl } from "@/lib/team-logos";
 import { Team } from "@/lib/types";
 import { PossessionDot, hasBall } from "./match-card";
@@ -16,7 +20,12 @@ export function CfpGameDetailsView({ details }: { details: CfpGameDetails }) {
       <Scoreboard details={details} teams={teams} />
       {match.status === "live" && scoreboard?.situation && (
         <Situation
-          situation={scoreboard.situation}
+          // The latest plays list below already starts with the last play.
+          situation={
+            scoreboard.plays?.length
+              ? { ...scoreboard.situation, lastPlay: undefined }
+              : scoreboard.situation
+          }
           names={names}
           timeouts={scoreboard.sides.map((side) => side.timeouts)}
         />
@@ -27,6 +36,9 @@ export function CfpGameDetailsView({ details }: { details: CfpGameDetails }) {
           sides={scoreboard.sides}
           totals={match.score}
         />
+      )}
+      {scoreboard?.plays && scoreboard.plays.length > 0 && (
+        <LastPlays plays={scoreboard.plays} names={names} />
       )}
       <Panel title="Game info">
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -280,6 +292,47 @@ function Timeouts({ left }: { left?: number }) {
         />
       ))}
     </span>
+  );
+}
+
+// The latest plays, newest first: when each was run and by whom, the down
+// and distance before it, and what happened. Scores stand out.
+function LastPlays({
+  plays,
+  names,
+}: {
+  plays: CfpGamePlay[];
+  names: string[];
+}) {
+  return (
+    <Panel title={`Last ${plays.length} plays`}>
+      <ol className="divide-y divide-gray-100">
+        {plays.map((play, index) => (
+          <li key={index} className="flex gap-3 py-2.5 text-sm">
+            <span className="w-18 shrink-0 whitespace-nowrap font-bold tabular-nums text-gray-500">
+              {[play.period, play.clock].filter(Boolean).join(" ")}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold text-gray-500">
+                {play.teamIndex !== null && (
+                  <span className="inline-flex items-center gap-1 text-gray-900">
+                    <PossessionDot />
+                    {names[play.teamIndex]}
+                  </span>
+                )}
+                {play.downDistance && <span>{play.downDistance}</span>}
+                {play.scoring && (
+                  <span className="rounded bg-ball-500 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+                    {play.type ?? "Score"}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-gray-800">{play.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 

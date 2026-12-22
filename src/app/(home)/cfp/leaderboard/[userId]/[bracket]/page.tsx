@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeftIcon } from "@/lib/icons";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CfpAutoRefresh } from "@/components/cfp-auto-refresh";
@@ -69,9 +70,9 @@ export default async function CfpLeaderboardBracketPage({
       <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">
         <Link
           href={backHref}
-          className="mb-4 inline-flex items-center gap-1.5 self-start rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+          className="mb-4 inline-flex items-center gap-1 self-start rounded-md bg-transparent px-2 py-1.5 text-sm font-semibold text-white hover:bg-white/10"
         >
-          <span aria-hidden>&larr;</span>
+          <ChevronLeftIcon />
           Back to leaderboard
         </Link>
         <PageHeader

@@ -19,6 +19,8 @@ const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/football/co
 const SYNC_INTERVAL_MS = 10_000;
 
 export type ScoreboardEvent = {
+  // The scoreboard's game id, for the game's plays (see @/lib/cfp-game).
+  id?: string;
   date: string;
   competitions: {
     notes?: { headline?: string }[];

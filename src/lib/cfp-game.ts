@@ -35,6 +35,22 @@ export type CfpGameSituation = {
   lastPlay?: string;
 };
 
+// One play, for the details page's list of the latest plays.
+export type CfpGamePlay = {
+  text: string;
+  // Like "Q3" or "OT".
+  period?: string;
+  // The game clock at the snap, like "8:45".
+  clock?: string;
+  // Which of the match's teams had the ball.
+  teamIndex: 0 | 1 | null;
+  // Before the play, like "3rd & 7 at UGA 35".
+  downDistance?: string;
+  // Like "Pass Reception" or "Field Goal Good".
+  type?: string;
+  scoring: boolean;
+};
+
 export type CfpGameDetails = {
   match: Match;
   round: string;
@@ -51,6 +67,8 @@ export type CfpGameDetails = {
     sides: [CfpGameSide, CfpGameSide];
     // Only while the game is live.
     situation?: CfpGameSituation;
+    // The latest plays, newest first, once the game has kicked off.
+    plays?: CfpGamePlay[];
     recap?: string;
   } | null;
 };
@@ -90,12 +108,102 @@ export async function loadCfpGameDetails(
           competition?.competitors.some((side) => side.team.id === id),
         ),
       );
-      if (event) scoreboard = readEvent(event, ids as [string, string]);
+      if (event) {
+        scoreboard = readEvent(event, ids as [string, string]);
+        // The plays are a bonus: the page shows without them.
+        if (event.id && event.competitions[0].status.type.state !== "pre")
+          scoreboard.plays = await fetchLastPlays(
+            event.id,
+            ids as [string, string],
+          ).catch((error) => {
+            console.error(`Could not read the plays for ${gameId}`, error);
+            return [];
+          });
+      }
     } catch (error) {
       console.error(`Could not read the scoreboard for ${gameId}`, error);
     }
   }
   return { match, round, scoreboard };
+}
+
+// How many of the latest plays the details page lists.
+const PLAY_COUNT = 5;
+
+type Summary = {
+  drives?: {
+    previous?: SummaryDrive[];
+    current?: SummaryDrive;
+  };
+};
+type SummaryDrive = {
+  team?: { id?: string };
+  plays?: {
+    text?: string;
+    scoringPlay?: boolean;
+    type?: { text?: string };
+    period?: { number?: number };
+    clock?: { displayValue?: string };
+    start?: { downDistanceText?: string };
+  }[];
+};
+
+// The game's latest plays, newest first, from its summary on the
+// scoreboard.
+async function fetchLastPlays(
+  eventId: string,
+  ids: [string, string],
+): Promise<CfpGamePlay[]> {
+  const response = await fetch(
+    `https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${encodeURIComponent(eventId)}`,
+    { cache: "no-store", signal: AbortSignal.timeout(15000) },
+  );
+  if (!response.ok)
+    throw new Error(`The game summary returned HTTP ${response.status}`);
+  const { drives }: Summary = await response.json();
+  // A live game's drive in progress is kept apart from the finished ones.
+  const allDrives = [
+    ...(drives?.previous ?? []),
+    ...(drives?.current ? [drives.current] : []),
+  ];
+  const plays = allDrives.flatMap((drive) =>
+    (drive.plays ?? []).map((play) => ({ ...play, teamId: drive.team?.id })),
+  );
+  const seen = new Set<string>();
+  return plays
+    .filter((play) => {
+      // The drive in progress can repeat the last finished one's plays.
+      const key = `${play.period?.number}|${play.text}`;
+      if (!play.text || seen.has(key)) return false;
+      // Quarter ends and timeouts aren't plays.
+      if (/^end\b|timeout/i.test(play.type?.text ?? "")) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(-PLAY_COUNT)
+    .reverse()
+    .map((play) => {
+      // The text starts with the clock at the snap, like "(01:41) ...".
+      const [, snapClock, rest] =
+        /^\((\d{1,2}:\d{2})\)\s*([\s\S]*)$/.exec(play.text!) ?? [];
+      return {
+        text: rest ?? play.text!,
+        period: shortPeriod(play.period?.number),
+        clock: snapClock?.replace(/^0(?=\d:)/, "") ?? play.clock?.displayValue,
+        teamIndex:
+          play.teamId === ids[0] ? 0 : play.teamId === ids[1] ? 1 : null,
+        downDistance: play.start?.downDistanceText,
+        type: play.type?.text,
+        scoring: play.scoringPlay ?? false,
+      };
+    });
+}
+
+// "Q1" to "Q4", then "OT", "2OT" and on.
+function shortPeriod(period?: number) {
+  if (!period) return undefined;
+  if (period <= 4) return `Q${period}`;
+  return period === 5 ? "OT" : `${period - 4}OT`;
 }
 
 function readEvent(
