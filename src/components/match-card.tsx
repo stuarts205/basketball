@@ -10,6 +10,7 @@ import {
 } from "@/lib/types";
 import Image from "next/image";
 import Link from "next/link";
+import { LocalTime } from "./local-time";
 import React from "react";
 import { getTeamLogoUrl } from "@/lib/team-logos";
 
@@ -50,6 +51,13 @@ export function GameStatus({ match }: { match: Match }) {
         />
         {/* The pulsing dot says it's live, leaving room for the clock. */}
         <span className="truncate">{match.detail || "Live"}</span>
+      </span>
+    );
+  // Before kickoff, the kickoff time in the viewer's time zone once known.
+  if (match.status === "upcoming" && match.kickoff)
+    return (
+      <span className="min-w-0 truncate text-gray-500">
+        <LocalTime iso={match.kickoff} />
       </span>
     );
   return match.detail ? (

@@ -38,6 +38,7 @@ function seededGames(): Game[] {
       spread: null,
       possessionTeamId: null,
       downDistance: null,
+      kickoff: null,
     };
   });
 }
@@ -192,4 +193,20 @@ test("a live game shows the down, distance and spot, and clears them once over",
     ]),
   );
   assert.equal(over.get("cfp-r1-1")!.downDistance, null);
+});
+
+test("a game keeps the scoreboard's kickoff time, unless it's still TBD", () => {
+  const at = (scoreboardEvent: ScoreboardEvent, date: string, timeValid = true) => {
+    Object.assign(scoreboardEvent.competitions[0], { date, timeValid });
+    return scoreboardEvent;
+  };
+  const set = gameById(
+    applyCfpScoreboard(seededGames(), scoreboardIdOf, [
+      at(event([12, 5], "pre", "12/19 - 12:00 PM EST"), "2026-12-19T17:00Z"),
+      at(event([9, 8], "pre", "TBD"), "2026-12-20T05:00Z", false),
+    ]),
+  );
+  assert.equal(set.get("cfp-r1-1")!.kickoff, "2026-12-19T17:00Z");
+  assert.equal(set.get("cfp-r1-2")!.kickoff, null);
+  assert.equal(set.get("cfp-qf-1")!.kickoff, null);
 });

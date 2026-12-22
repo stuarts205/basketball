@@ -6,6 +6,7 @@ import {
 } from "@/lib/cfp-game";
 import { getTeamLogoUrl } from "@/lib/team-logos";
 import { Team } from "@/lib/types";
+import { LocalTime } from "./local-time";
 import { PossessionDot, hasBall } from "./match-card";
 
 // The body of a playoff game's details page (/cfp/game/[gameId]): the score,
@@ -44,7 +45,9 @@ export function CfpGameDetailsView({ details }: { details: CfpGameDetails }) {
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <Info label="Round">{round}</Info>
           {scoreboard && (
-            <Info label="Kickoff">{formatKickoff(scoreboard.kickoff)}</Info>
+            <Info label="Kickoff">
+              <LocalTime iso={scoreboard.kickoff} />
+            </Info>
           )}
           {scoreboard?.venue && <Info label="Venue">{scoreboard.venue}</Info>}
           {scoreboard && scoreboard.tv.length > 0 && (
@@ -119,12 +122,16 @@ function Scoreboard({
   details: CfpGameDetails;
   teams: [Team | null, Team | null];
 }) {
-  const status = match.actualWinner
-    ? (scoreboard?.statusDetail ?? "Final")
-    : match.status === "live"
-      ? (match.detail ?? "Live")
-      : (match.detail ??
-        (scoreboard ? formatKickoff(scoreboard.kickoff) : "Not scheduled yet"));
+  // Before kickoff, the kickoff time in the viewer's time zone.
+  const status = match.actualWinner ? (
+    (scoreboard?.statusDetail ?? "Final")
+  ) : match.status === "live" ? (
+    (match.detail ?? "Live")
+  ) : scoreboard ? (
+    <LocalTime iso={scoreboard.kickoff} />
+  ) : (
+    (match.detail ?? "Not scheduled yet")
+  );
   const hasScore = match.score.some((score) => score != null);
   const leading = (index: number) =>
     match.actualWinner
@@ -396,15 +403,4 @@ function LineScore({
       </div>
     </Panel>
   );
-}
-
-function formatKickoff(iso: string) {
-  return `${new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso))} ET`;
 }

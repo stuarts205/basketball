@@ -110,6 +110,7 @@ export function buildCfpBracket(
             : undefined,
         downDistance:
           game.status === "live" ? (game.downDistance ?? undefined) : undefined,
+        kickoff: game.kickoff ?? undefined,
       };
       return [game.gameId, match];
     }),

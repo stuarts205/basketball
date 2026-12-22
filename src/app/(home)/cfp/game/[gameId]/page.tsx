@@ -37,7 +37,7 @@ export default async function CfpGamePage({
         <BackButton fallbackHref="/cfp/live-bracket" label="Back to bracket" />
         <PageHeader
           title={`${names[0]} vs ${names[1]}`}
-          subtitle={scoreboard?.headline ?? `College Football Playoff ${round}`}
+          subtitle={bowlName(scoreboard?.headline) ?? round}
           adminMenu="cfp"
         />
         <CfpGameDetailsView details={details} />
@@ -45,4 +45,11 @@ export default async function CfpGamePage({
       </div>
     </div>
   );
+}
+
+// Just the bowl from the scoreboard's headline, like "Rose Bowl" from
+// "College Football Playoff Quarterfinal at the Rose Bowl"; none for a
+// game that isn't a bowl, like a First Round game on campus.
+function bowlName(headline?: string) {
+  return /\bat the (.+)$/i.exec(headline ?? "")?.[1];
 }

@@ -24,6 +24,8 @@ export type Match = {
   // The down, distance and spot while the game is live, like
   // "3rd & 7 at OSU 35"; playoff games only.
   downDistance?: string;
+  // When the game kicks off, as an ISO time; playoff games only.
+  kickoff?: string;
 };
 export type Round = { name: string; matches: Match[] };
 export type Region = { name: string; rounds: Round[] };

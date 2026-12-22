@@ -23,6 +23,9 @@ export type ScoreboardEvent = {
   id?: string;
   date: string;
   competitions: {
+    // The kickoff, as an ISO time; timeValid is false while it's TBD.
+    date?: string;
+    timeValid?: boolean;
     notes?: { headline?: string }[];
     odds?: { details?: string }[];
     status: {
@@ -142,6 +145,7 @@ export function applyCfpScoreboard(
           : null;
     entry.downDistance =
       (entry.status === "live" && event?.situation?.downDistanceText) || null;
+    entry.kickoff = (event?.timeValid !== false && event?.date) || null;
     entry.actualScore1 = entry.status === "upcoming" ? null : scoreOf(0);
     entry.actualScore2 = entry.status === "upcoming" ? null : scoreOf(1);
     entry.actualWinnerTeamId = null;
@@ -180,6 +184,7 @@ const SYNCED_FIELDS = [
   "spread",
   "possessionTeamId",
   "downDistance",
+  "kickoff",
 ] as const;
 
 // Saves the scoreboard to the playoff's games, writing only games that
@@ -218,6 +223,7 @@ export async function syncCfpScores(
           spread: entry.spread,
           possessionTeamId: entry.possessionTeamId,
           downDistance: entry.downDistance,
+          kickoff: entry.kickoff,
         })
         .where(eq(cfpGames.id, entry.id));
     }

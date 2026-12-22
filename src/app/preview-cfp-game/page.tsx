@@ -106,7 +106,7 @@ export default function GamePreviewPage() {
       <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col">
         <PageHeader
           title="BYU vs Georgia"
-          subtitle={details.scoreboard!.headline}
+          subtitle="Rose Bowl"
           adminMenu="cfp"
         />
         <CfpGameDetailsView details={details} />

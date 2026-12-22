@@ -111,6 +111,9 @@ export const cfpGames = pgTable(
     // The down, distance and ball's spot while the game is live, like
     // "3rd & 7 at OSU 35"; null otherwise.
     downDistance: text("down_distance"),
+    // When the game kicks off, as an ISO time, once the scoreboard sets it.
+    // Shown in each viewer's own time zone.
+    kickoff: text("kickoff"),
   },
   (table) => [
     check(
