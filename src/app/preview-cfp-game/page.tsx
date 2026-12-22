@@ -38,8 +38,8 @@ export default function GamePreviewPage() {
       attendance: 89_702,
       tv: ["ABC"],
       sides: [
-        { linescores: [7, 7, 0], record: "12-2", rank: 8, timeouts: 2 },
-        { linescores: [3, 7, 7], record: "12-1", rank: 1, timeouts: 3 },
+        { linescores: [7, 7, 0], timeouts: 2 },
+        { linescores: [3, 7, 7], timeouts: 3 },
       ],
       situation: {
         period: "3rd Quarter",

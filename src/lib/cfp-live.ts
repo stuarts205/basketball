@@ -46,8 +46,6 @@ export type ScoreboardEvent = {
       homeAway?: "home" | "away";
       // Points scored in each quarter, then any overtimes.
       linescores?: { value?: number }[];
-      records?: { type?: string; summary?: string }[];
-      curatedRank?: { current?: number };
     }[];
     // Shown on the game details page (see @/lib/cfp-game).
     venue?: { fullName?: string };

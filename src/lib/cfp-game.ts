@@ -9,10 +9,6 @@ import { Match } from "./types";
 export type CfpGameSide = {
   // Points in each quarter, then any overtimes.
   linescores: number[];
-  // The season record, like "10-3".
-  record?: string;
-  // The poll ranking, when ranked.
-  rank?: number;
   // Timeouts left, while the game is live.
   timeouts?: number;
 };
@@ -226,14 +222,6 @@ function readEvent(
     return {
       timeouts: timeouts != null && timeouts >= 0 ? timeouts : undefined,
       linescores: (competitor?.linescores ?? []).map((entry) => entry.value ?? 0),
-      record: competitor?.records?.find((entry) => entry.type === "total")
-        ?.summary,
-      // The scoreboard ranks unranked teams 99.
-      rank:
-        competitor?.curatedRank?.current &&
-        competitor.curatedRank.current <= 25
-          ? competitor.curatedRank.current
-          : undefined,
     };
   };
   return {

@@ -1,9 +1,5 @@
 import Image from "next/image";
-import {
-  CfpGameDetails,
-  CfpGamePlay,
-  CfpGameSituation,
-} from "@/lib/cfp-game";
+import { CfpGameDetails, CfpGamePlay, CfpGameSituation } from "@/lib/cfp-game";
 import { getTeamLogoUrl } from "@/lib/team-logos";
 import { Team } from "@/lib/types";
 import { LocalTime } from "./local-time";
@@ -156,48 +152,67 @@ function Scoreboard({
       <div className="flex items-center justify-between gap-3">
         {[0, 1].map((index) => {
           const team = teams[index];
-          const side = scoreboard?.sides[index];
           const logo = team ? team.logo || getTeamLogoUrl(team.name) : null;
           return (
             <div
               key={index}
-              className={`flex min-w-0 flex-1 items-center gap-3 ${index === 1 ? "flex-row-reverse text-right" : ""}`}
+              className={`flex min-w-0 flex-1 items-center gap-3 ${index === 1 ? "flex-row-reverse" : ""}`}
             >
               <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-                {logo ? (
-                  <Image
-                    src={logo}
-                    alt=""
-                    width={64}
-                    height={64}
-                    className="object-contain"
-                    style={{ width: 64, height: 64 }}
-                  />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="h-16 w-16 rounded-full bg-gray-100"
-                  />
-                )}
+                {/* The score sits beside the logo, on the side facing the
+                  other team. */}
+                <div className="relative">
+                  {logo ? (
+                    <Image
+                      src={logo}
+                      alt=""
+                      width={64}
+                      height={64}
+                      className="object-contain"
+                      style={{ width: 64, height: 64 }}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="block h-16 w-16 rounded-full bg-gray-100"
+                    />
+                  )}
+                  {(hasScore || hasBall(match, team)) && (
+                    <span
+                      className={`absolute top-1/2 flex -translate-y-1/2 items-center gap-2 ${index === 0 ? "left-full ml-3 sm:ml-5" : "right-full mr-3 flex-row-reverse sm:mr-5"}`}
+                    >
+                      {hasScore && (
+                        <span
+                          className={`text-4xl font-black tabular-nums sm:text-5xl ${leading(index) ? "text-gray-900" : "text-gray-400"}`}
+                        >
+                          {match.score[index] ?? 0}
+                        </span>
+                      )}
+                      {hasBall(match, team) && <PossessionDot large />}
+                    </span>
+                  )}
+                </div>
                 <span
                   className={`max-w-full wrap-break-word text-base sm:text-lg ${hasScore && !leading(index) ? "font-semibold text-gray-500" : "font-bold text-gray-900"}`}
                 >
+                  {team && (
+                    <span className="mr-2 text-sm font-normal text-gray-400">
+                      # {team.seed}
+                    </span>
+                  )}
                   {team?.name ?? "TBD"}
                 </span>
-                <span className="text-xs text-gray-500">
-                  {[
-                    team && `#${team.seed} seed`,
-                    side?.rank && `No. ${side.rank} in AP poll`,
-                    side?.record,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
               </div>
-              {hasBall(match, team) && <PossessionDot large />}
+              {/* Keeps the logo where it was when the score sat here. */}
+              {hasBall(match, team) && (
+                <span aria-hidden className="invisible">
+                  <PossessionDot large />
+                </span>
+              )}
               {hasScore && (
                 <span
-                  className={`shrink-0 text-4xl font-black tabular-nums sm:text-5xl ${leading(index) ? "text-gray-900" : "text-gray-400"}`}
+                  aria-hidden
+                  className="invisible shrink-0 text-4xl font-black tabular-nums sm:text-5xl"
                 >
                   {match.score[index] ?? 0}
                 </span>
