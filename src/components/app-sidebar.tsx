@@ -12,6 +12,7 @@ import {
   ChevronIcon,
   EllipsisIcon,
   LiveBracketIcon,
+  LockIcon,
   MenuIcon,
   PlusIcon,
   ResetIcon,
@@ -287,9 +288,19 @@ export const AppSidebar = ({
         >
           <h2
             id="cfp-nav-heading"
-            className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-white/50"
+            className="flex items-center gap-1.5 px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-white/50"
           >
             CFP Bracket
+            {/* Picks lock once the playoff has started. */}
+            {cfpStarted && (
+              <span
+                title="Brackets are locked now that the playoff has started"
+                className="inline-flex"
+              >
+                <LockIcon />
+                <span className="sr-only">(locked)</span>
+              </span>
+            )}
           </h2>
           {cfpNavItems.map(({ href, label, icon: Icon }) => {
             const active = isActivePath(pathname, href);

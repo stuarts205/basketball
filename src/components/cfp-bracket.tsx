@@ -1,7 +1,7 @@
 "use client";
 import { CfpBracketState, allCfpMatches } from "@/lib/cfp-bracket";
 import { scoreCfpBracket } from "@/lib/cfp-scoring";
-import { LockedNotice, ScoreSummary } from "./full-bracket";
+import { ScoreSummary } from "./full-bracket";
 import { Match, Team } from "@/lib/types";
 import React, { useRef, useState } from "react";
 import { CfpBracketView } from "./cfp-bracket-view";
@@ -131,11 +131,6 @@ export const CfpBracket = ({
         <p role="alert" className="mb-4 text-sm font-semibold text-red-100">
           {saveError}
         </p>
-      )}
-      {locked && !readOnly && (
-        <LockedNotice>
-          Your picks are locked now that the playoff has started
-        </LockedNotice>
       )}
       {readOnly || locked ? (
         <fieldset disabled className="min-w-0 [&_button]:pointer-events-none">
